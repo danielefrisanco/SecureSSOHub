@@ -242,7 +242,7 @@ GEM
     rack-cors (3.0.0)
       logger
       rack (>= 3.0.14)
-    rack-jwt-verifier (0.3.0)
+    rack-jwt-verifier (0.4.0)
       jwt (>= 2.8, < 4)
       logger (>= 1.4)
       rack (>= 2.2, < 4)
@@ -417,7 +417,7 @@ DEPENDENCIES
   pry-rails
   puma (~> 7.2, >= 7.2.1)
   rack-cors
-  rack-jwt-verifier (~> 0.3)
+  rack-jwt-verifier (~> 0.4)
   rails (~> 8.1)
   redis (~> 5.4)
   rspec-rails (~> 6.0)

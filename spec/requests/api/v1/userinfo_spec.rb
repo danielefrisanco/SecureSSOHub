@@ -22,11 +22,11 @@ RSpec.describe "GET /api/v1/userinfo", type: :request do
   end
 
   # A token minted with the hub's private key but with claims of our choosing.
-  def forged(key: OAuth::SigningKey.for(realm: :default).private_key, kid: nil, **overrides)
+  def forged(key: OAuth::SigningKey.for(realm: :default).private_key, kid: nil, typ: "at+jwt", **overrides)
     now = Time.now.to_i
     claims = { iss: "https://hub.test", sub: user.sso_id, aud: hub_api, azp: client.uid, scope: "openid",
                scopes: ["openid"], jti: SecureRandom.uuid, iat: now, nbf: now, exp: now + 600 }.merge(overrides)
-    JWT.encode(claims, key, "RS256", kid: kid || OAuth::SigningKey.for(realm: :default).kid, typ: "at+jwt")
+    JWT.encode(claims, key, "RS256", kid: kid || OAuth::SigningKey.for(realm: :default).kid, typ: typ)
   end
 
   def expect_invalid_token(description = nil)
@@ -115,6 +115,15 @@ RSpec.describe "GET /api/v1/userinfo", type: :request do
       body = obtain_token_response(user: user, client: client, scope: "openid", resource: hub_api)
       userinfo(body.fetch("id_token"))
       expect_invalid_token
+    end
+
+    # The id_token above is already refused for its audience; this one is right
+    # in everything but the type (RFC 9068 §4).
+    it "refuses any other type of token, even with the API's audience" do
+      ["JWT", nil].each do |typ|
+        userinfo(forged(typ: typ))
+        expect_invalid_token("at+jwt")
+      end
     end
 
     it "refuses a token from another issuer" do

@@ -128,8 +128,6 @@ RSpec.describe "rack-jwt-verifier against the hub", type: :request do
     end
 
     it "refuses an id_token presented as an access token" do
-      pending "rack-jwt-verifier 0.4.0, require_typ (TODO.md T52)"
-
       app = service(jwks_url: jwks_url, decode_options: audience, require_typ: "at+jwt")
       expect(call(app, tokens.fetch("access_token")).status).to eq(200)
       expect(call(app, tokens.fetch("id_token")).status).to eq(401)
