@@ -8,7 +8,7 @@ around, the exact change requested and the tests that prove it.
 | Gem | Local repo | Released | Next | Priority | File |
 |---|---|---|---|---|---|
 | rack-jwt-verifier | `../rack_jwt_verifier` | 0.4.0 (2026-12-24), used by the hub | none | done (T48, T52) | [rack-jwt-verifier.md](rack-jwt-verifier.md) |
-| omniauth-ssoprovider | `../omniauth-ssoprovider` | 0.2.0 (2026-12-24), used by the hub's specs | none | done (T44) | [omniauth-ssoprovider.md](omniauth-ssoprovider.md) |
+| omniauth-ssoprovider | `../omniauth-ssoprovider` | 0.2.1 (2026-12-24), used by the hub's specs | none | done (T44) | [omniauth-ssoprovider.md](omniauth-ssoprovider.md) |
 | jwt_auth_client | `../jwt_auth_client` | 0.2.2 (2026-12-24) | none, parked (T12) | done | [jwt_auth_client.md](jwt_auth_client.md) |
 | omniauth_syncer | `../omniauth_syncer` | 0.2.2 (2026-12-24) | none | done | [omniauth_syncer.md](omniauth_syncer.md) |
 | header_guard | `../headerguard` | 0.4.0 (2026-12-24), used by the hub | none | done (T46) | [header_guard.md](header_guard.md) |

@@ -120,7 +120,7 @@ code). The id_token gets the hub's `at_hash` over the JWT the client received (`
 **Userinfo and the API guard (TASK-020):** two userinfo endpoints serve the same token. `GET /oauth/userinfo`
 is doorkeeper-openid_connect's (OIDC claims, `sub` + the scope-gated `name`/`email`/`email_verified`;
 Doorkeeper finds the token by the hash of the presented JWT). `GET /api/v1/userinfo` is the document
-`omniauth-ssoprovider` hard-codes — `{id, sub, name, email, email_verified, roles}`, `id`/`sub` = `sso_id`,
+`omniauth-ssoprovider` reads by default — `{id, sub, name, email, email_verified, roles}`, `id`/`sub` = `sso_id`,
 `roles` = `["admin"]` or `[]`, `name`/`email` gated by `profile`/`email` — and the first endpoint of the hub's
 bearer-token API. `/api/**` sits behind `rack-jwt-verifier` (`config/initializers/rack_jwt_verifier.rb`):
 RS256 only, `iss` = `HUB_ISSUER`, `aud` = `OAuth::Resources.hub_api` (a token minted for the client itself or

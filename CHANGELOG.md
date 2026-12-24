@@ -11,10 +11,10 @@ All notable changes to this project are documented in this file. The format foll
 - `header_guard` 0.4.0 now sends the Content Security Policy too, so all security
   headers come from one place. The policy on the hub's pages is unchanged; JSON
   answers no longer carry one.
-
-- Tested end to end with `omniauth-ssoprovider` 0.2.0. **Client apps should update to
-  it:** besides the client id it only needs the hub's address, it checks the id_token, and
-  it no longer allows `omniauth` and `oauth2` versions with known holes.
+- Tested end to end with `omniauth-ssoprovider` 0.2.1. **Client apps should update to
+  it:** it needs only the client id, the client secret if there is one, and the hub's
+  address. It checks the id_token, and no longer allows `omniauth` and `oauth2` versions
+  with known holes.
 
 ### Security
 

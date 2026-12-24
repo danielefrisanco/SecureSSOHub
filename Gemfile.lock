@@ -215,7 +215,7 @@ GEM
     omniauth-oauth2 (1.10.2)
       oauth2 (>= 2.0.26, < 3)
       omniauth (~> 2.3, >= 2.3.1)
-    omniauth-ssoprovider (0.2.0)
+    omniauth-ssoprovider (0.2.1)
       jwt (>= 2.8, < 4)
       oauth2 (>= 2.1.0, < 3)
       omniauth (~> 2.4, >= 2.4.3)
