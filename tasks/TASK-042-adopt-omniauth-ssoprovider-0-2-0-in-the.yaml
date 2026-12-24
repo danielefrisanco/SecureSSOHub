@@ -1,0 +1,33 @@
+id: TASK-042
+title: Adopt omniauth-ssoprovider 0.2.0 in the end-to-end login specs
+type: test
+status: in_progress
+priority: medium
+created: '2026-12-24'
+updated: '2026-12-24'
+branch: task/042-adopt-omniauth-ssoprovider-0-2-0-in-the
+depends_on: []
+context: 'User (2026-12-24): the gems are being released; omniauth-ssoprovider 0.2.0 is on rubygems.org.
+  The hub uses
+
+  it only in development and test, as the reference client that proves a login works end to end. 0.1.2
+  needed
+
+  workarounds in spec/support/omniauth_client_flow.rb (T44): mounting by class, pkce, scope and resource
+  by
+
+  hand. omniauth_syncer 0.2.2 is released too; the hub does not use it.'
+acceptance_criteria:
+- The hub tests run omniauth-ssoprovider ~> 0.2 from rubygems.org, mounted by name with its defaults;
+  the workarounds for 0.1.2 and the pending T44 example are gone
+- The specs cover what 0.2.0 hands a client app (auth hash with roles, scope, email_verified, verified
+  id_token), a login of a public client, and a login without the userinfo request
+- rspec passes with and without CI=true; rubocop, brakeman and bundler-audit are clean
+- TODO.md rows T44 and T45, comments, docs and CHANGELOG.md name the released versions
+plan:
+- Bump the gem, simplify the client app of the specs.
+- Replace the 0.1.2 examples, add public client and userinfo false.
+- Docs, TODO rows, changelog.
+notes:
+- at: 2026-12-24 10:45
+  text: started on task/042-adopt-omniauth-ssoprovider-0-2-0-in-the
