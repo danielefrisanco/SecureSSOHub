@@ -32,7 +32,7 @@ gem "rack-jwt-verifier", "~> 0.3"
 # app/services/oauth so it can be swapped for an own gem later.
 gem "doorkeeper", "~> 5.9"
 gem "doorkeeper-jwt", "~> 0.4"
-gem "doorkeeper-openid_connect", "~> 1.10"
+gem "doorkeeper-openid_connect", "~> 2.1"
 # Cross-Origin Resource Sharing (essential for SSO architecture)
 gem "rack-cors"
 # --- Testing & Development ---

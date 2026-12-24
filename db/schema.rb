@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_06_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_084016) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -88,6 +88,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_06_120000) do
     t.string "software_version"
     t.string "uid", null: false
     t.datetime "updated_at", null: false
+    t.text "post_logout_redirect_uris"
     t.index ["approval_state"], name: "index_oauth_applications_on_approval_state"
     t.index ["owner_id"], name: "index_oauth_applications_on_owner_id"
     t.index ["registration_ip", "created_at"], name: "index_oauth_applications_on_registration_ip_and_created_at"
