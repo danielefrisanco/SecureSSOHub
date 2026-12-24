@@ -59,7 +59,7 @@ upgrade first. Every task keeps Doorkeeper behind `app/services/oauth/` (isolati
 ## Phase 2 — security hardening & operations
 
 Re-planned at the Phase 1 gate (TASK-026, 2026-10-02; record in `docs/PHASES.md`). T56 moved to
-Phase 3 (it waits on the omniauth-ssoprovider fix, T44, in another repository); T59 moved to Phase 4
+Phase 3 (it waited on the omniauth-ssoprovider fix, T44; not blocked since TASK-039); T59 moved to Phase 4
 (client self-management belongs with agent onboarding); T57 split into T60 (here) and T61 (Phase 4).
 
 | id | title | type | prio | placement | after | ref |
