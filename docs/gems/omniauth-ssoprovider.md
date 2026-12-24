@@ -104,7 +104,8 @@ Access-token claims (RFC 9068, header `typ: "at+jwt"`, `kid`): `iss`, `sub`
 `scope` + `scopes`, `jti`, `iat`, `nbf`, `exp`, `name`/`email`/`email_verified`
 (scope-gated; `email_verified` is true once the user confirmed the address),
 `admin` (boolean). id_token claims: `iss`, `sub`, `aud` = client
-id, `nonce`, `auth_time`, `at_hash`, `exp`, `iat`, `name`/`email` (scope-gated).
+id, `nonce`, `auth_time`, `at_hash`, `exp`, `iat`, `name`/`email`/`email_verified`
+(scope-gated).
 
 Scope catalogue: `openid`, `profile`, `email`, `offline_access`, `admin:clients`,
 `admin:users`, `admin:tokens`, `admin:audit`, `introspect` (machine only).
@@ -178,8 +179,10 @@ A client may only request scopes it was registered with.
 
 ## Requested changes
 
-1. Register the name: in `lib/omniauth/ssoprovider.rb`
-   `OmniAuth.config.add_camelization "ssoprovider", "SSOProvider"`; add
+1. Register the name: `OmniAuth.config.add_camelization "ssoprovider",
+   "SSOProvider"` in `lib/omniauth/strategies/ssoprovider.rb`, next to the class, so
+   it also works for apps that keep today's
+   `require: "omniauth/strategies/ssoprovider"` (the hub does). Add
    `lib/omniauth-ssoprovider.rb` that requires it, so both
    `gem "omniauth-ssoprovider"` and `provider :ssoprovider` work with no
    `require:` option. Drop `OmniAuth.ssoprovider_strategy`. Fix the README.
@@ -297,8 +300,8 @@ the signal to do that.
 ## Definition of done
 
 - Findings 1–13 addressed, spec suite green, rubocop clean, README and
-  CHANGELOG updated, 0.2.0 built and tagged `v0.2.0` (the repo has no tags yet);
-  pushing and `gem push` are the maintainer's step.
+  CHANGELOG updated, 0.2.0 committed on a branch and `gem build` clean.
+  The repo has no tags yet; I tag `v0.2.0` when I release.
 - End with a short summary for me: the final option names and defaults
   (`pkce`, `scope`, `resource`, `userinfo`, `issuer`), how a nil client secret
   is sent to the token endpoint, and anything the hub does that made the

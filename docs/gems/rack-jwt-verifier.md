@@ -31,8 +31,8 @@ I maintain `rack-jwt-verifier`, a Rack middleware that verifies bearer JWTs
 doorkeeper-openid_connect + doorkeeper-jwt) that issues RS256 access tokens.
 The hub is now the first real consumer of this gem: it protects its own
 `/api/**` with it, and every downstream service that trusts the hub will use
-it unchanged. Wiring it into the hub exposed four gaps. Two matter now (one is
-a security fix), two are for the hub's upcoming MCP endpoint.
+it unchanged. Using it in the hub led to the seven changes below; change 2 is a
+security fix, some of the others prepare the hub's upcoming MCP endpoint.
 
 The hub repository is `../SecureSSOHub`. The files named below are there.
 Do not modify the hub from this session; the hub gets a version bump once the
@@ -60,7 +60,7 @@ of the signing key), `typ: "at+jwt"`, `alg: "RS256"`. Payload
 The hub also issues **id_tokens** (OIDC, `openid` scope) signed with the same
 key: header `kid` and `typ: "JWT"`, payload `iss` (same), `sub` (same),
 `aud` = `client_id`, `nonce`, `auth_time`, `at_hash`, `exp`, `iat`, plus
-`name`/`email` with the scopes. They carry **no** `scope`/`scopes` claim.
+`name`/`email`/`email_verified` with the scopes. They carry **no** `scope`/`scopes` claim.
 
 JWKS at `GET {issuer}/.well-known/jwks.json`: `{ "keys": [ { kty, n, e, kid, use: "sig", alg: "RS256" }, … ] }`.
 During a rotation it lists two keys (active + previous); tokens signed with
@@ -322,8 +322,8 @@ Keep the existing `spec/rack_jwt_verifier/interop_spec.rb` green.
   key set", "Token type (`require_typ`)" with the confusion scenario, "MCP /
   protected resource metadata", "Reading the token in your app", "Skip rules",
   and the reworked pairing text from point 6.
-- Rubocop clean, full suite green, `gem build` clean. Bump `version.rb` and tag
-  `v0.4.0`; pushing and `gem push` are the maintainer's step.
+- Rubocop clean, full suite green, `gem build` clean. Bump `version.rb` to
+  0.4.0; I tag and publish it.
 
 ## What the hub does after the release (not part of this session)
 
@@ -337,7 +337,8 @@ working in 0.4.0. A `pending` example there turns into a failure as soon as
 
 ## Definition of done
 
-- The seven changes above implemented, spec'd, documented, released as 0.4.0.
+- The seven changes above implemented, spec'd, documented and
+  committed on a branch as 0.4.0, ready for me to release.
 - End with a short summary for me: the final option names, whether the
   `decode_options[:jwks]` pass-through raises or warns, and anything in the
   hub's token contract you found awkward to verify (that feeds the hub's

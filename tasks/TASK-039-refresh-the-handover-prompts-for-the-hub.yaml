@@ -52,3 +52,11 @@ notes:
   text: 'Closing note: five handovers, README table and TODO rows T12, T44, T45, T52, T56 updated; T46
     and T48 are unchanged and still open. Hub specs added: two pending (T44 mount by name, T52 id_token
     as bearer), two passing. rspec 448/0 (4 pending), rubocop, brakeman, bundler-audit clean.'
+- at: 2026-12-24 10:04
+  text: 'REVIEW: FAIL — six text points: camelization in a file the hub does not load, sessions told to
+    merge/tag, T12 and T56 rows contradicting their notes, email_verified missing from the id_token claims,
+    stale intro. All fixed; the T44 pending spec was shown to flip with a patched strategy file.'
+- at: 2026-12-24 10:04
+  text: 'For the user: run the five commands in docs/gems/README.md, one session per gem repository; review
+    the uncommitted branch jwt-3-support in jwt_auth_client; then merge, tag and publish each gem. Afterwards
+    bump the gem in the hub.'

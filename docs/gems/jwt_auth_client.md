@@ -50,13 +50,12 @@ Run in scratch copies on Ruby 3.1.4 and 3.4.10, each with jwt 2.10.3 and 3.5.0:
 
 ## What is left
 
-1. Review the diff, set the release date in the CHANGELOG, commit, merge to `main`.
+1. Review the diff and commit it on this branch.
 2. **0.2.1 is tagged on GitHub but was never published**: rubygems.org still
-   serves 0.2.0, whose page does not say the gem is parked. Publish 0.2.2; it
-   contains the 0.2.1 documentation. Say in the CHANGELOG that 0.2.1 was not
-   released to rubygems.org.
-3. Tag `v0.2.2`, push, check that CI is green on all legs, `gem push`. These are
-   the maintainer's steps.
+   serves 0.2.0, whose page does not say the gem is parked. 0.2.2 contains the 0.2.1
+   documentation; say in the CHANGELOG that 0.2.1 was not released to rubygems.org.
+3. My steps afterwards: set the release date, merge, push, check that CI is green on
+   all legs, tag `v0.2.2`, `gem push`.
 
 ## Later: the future of the gem (a decision, not now)
 
@@ -82,6 +81,7 @@ expiry, 401 → a clear error, one fetch for concurrent callers).
 
 ## Definition of done
 
-- 0.2.2 published and tagged, CI green on jwt 2 and 3.
+- 0.2.2 committed on the branch, suite green on jwt 2 and 3, rubocop and `gem build`
+  clean, ready for me to release.
 - End with a short summary for me, including whether a 0.3.0 token fetcher makes
   sense.

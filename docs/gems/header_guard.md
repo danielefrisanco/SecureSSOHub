@@ -143,7 +143,7 @@ nonce, and keep the consent-page override through the env hook.
 
 - Version 0.4.0: bump `version.rb`; in the CHANGELOG move `[Unreleased]` (the CI
   notes waiting there) and the changes above to `[0.4.0]`; add Ruby 4.0 to the CI
-  matrix; tag `v0.4.0` (the repo's `/release` skill). README: "Per-request policies", "Nonces"
+  matrix; I tag and publish it. README: "Per-request policies", "Nonces"
   (including the Rails bridge and the importmap/Turbo case), and update the
   "Rails CSP DSL" paragraph that today tells users to pass `false`.
 - Rubocop clean, suite green, `gem build` clean.
@@ -157,6 +157,7 @@ scripts, no inline styles, and a `form-action` that includes the redirect target
 
 ## Definition of done
 
-- Changes 1–3 implemented, spec'd, documented, released as 0.4.0.
+- Changes 1–3 implemented, spec'd, documented and committed on a branch as
+  0.4.0, ready for me to release.
 - End with a short summary for me: exact option names, the Rails bridge recipe that
   worked, and anything in Rails' nonce handling you had to work around.

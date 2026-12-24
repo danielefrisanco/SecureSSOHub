@@ -71,11 +71,10 @@ Two things need an update:
 ## Version and changelog
 
 0.2.1 (documentation, fixtures, CI). CHANGELOG `## 0.2.1`, with the `:link` note
-first, because it changes what users should decide. Tag `v0.2.1`; pushing and
-`gem push` are the maintainer's step.
+first, because it changes what users should decide. I tag and publish it.
 
 ## Definition of done
 
 - README and fixtures match what the hub sends, suite and rubocop green, 0.2.1
-  built.
+  committed on a branch and `gem build` clean.
 - End with a short summary for me.
