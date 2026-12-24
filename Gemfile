@@ -61,7 +61,3 @@ end
 
 # Core JWT library for signing and handling tokens (required by both SSO and your client)
 gem "jwt", "~> 3.5"
-# json 3.x removed JSON.parse's positional options hash, which rack-session 2.1.2
-# (the newest release) still passes: every request raises ArgumentError. Stay on
-# the maintained 2.x line until rack-session is fixed upstream.
-gem "json", "~> 2.21"
