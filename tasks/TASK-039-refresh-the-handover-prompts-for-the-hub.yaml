@@ -1,0 +1,35 @@
+id: TASK-039
+title: Refresh the handover prompts for the hub's own gems
+type: docs
+status: todo
+priority: high
+created: '2026-12-24'
+updated: '2026-12-24'
+branch: null
+depends_on:
+- TASK-038
+context: 'User request (2026-12-24): "then prepare handovers for each of my gems". docs/gems/*.md hold
+  one
+
+  paste-ready prompt per own gem, last edited 2026-10-04. Since then the hub finished TASK-030 and
+
+  the third-party gems were updated (TASK-038), and the gems moved on: omniauth_syncer 0.2.0 is
+
+  published (README table still says 0.1.0), jwt_auth_client 0.2.1 (docs only) is tagged on GitHub
+
+  but not on rubygems.org. rack-jwt-verifier 0.3.0, omniauth-ssoprovider 0.1.2 and header_guard 0.3.1
+
+  are still the newest releases, so T40, T44, T46, T48 and T52 stay open.
+
+
+  The own gems'' code is not changed by this task; each handover is worked in the gem''s repository.'
+acceptance_criteria:
+- docs/gems has an up-to-date handover for rack-jwt-verifier, omniauth-ssoprovider, header_guard, jwt_auth_client
+  and omniauth_syncer, with the gem's current version and commit
+- Each handover describes the hub as it is after the third-party update (dependency versions, token contract,
+  workarounds) and states what is left to do in that gem
+- docs/gems/README.md table and the matching TODO.md rows agree with the handovers
+plan:
+- Compare each handover with the gem repository and the updated hub.
+- Rewrite what is outdated; update the README table and the TODO.md rows.
+notes: []
