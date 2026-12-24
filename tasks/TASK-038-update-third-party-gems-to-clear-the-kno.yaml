@@ -1,0 +1,36 @@
+id: TASK-038
+title: Update third-party gems to clear the known vulnerabilities
+type: chore
+status: todo
+priority: critical
+created: '2026-12-24'
+updated: '2026-12-24'
+branch: null
+depends_on: []
+context: "User request (2026-12-24): \"let's update third party gem if possible and see if they fix the\
+  \ issues,\notherwise write down as a todo to fix ourselves or check the open issues on github\".\n\n\
+  bundler-audit on 2026-12-24 reports 99 advisories against Gemfile.lock (last touched 2026-10-06),\n\
+  so the blocking CI step `bin/bundler-audit check --update` fails. A scratch `bundle lock --update`\n\
+  within the current Gemfile constraints cleared 97. The two left are held back by the Gemfile:\ndoorkeeper-openid_connect\
+  \ 1.10.5 (GHSA-9h43-g84r-c93m, fixed in 2.0.0; the affected gem feature,\ndynamic_client_registration,\
+  \ is off in the hub) and jwt 2.10.3 (GHSA-gp6v-qjfx-hrxc, fixed in 3.3.1).\n\nHub-side workarounds and\
+  \ findings caused by third-party gems, to re-check against the new versions:\n- Gemfile pins json ~>\
+  \ 2.21 because of rack-session 2.1.2 (json 3 raised ArgumentError per request).\n- T58 / TASK-035: Doorkeeper\
+  \ answers unauthorized_client with 401 instead of 400.\n- TASK-029 finding: on a cold dev/test process\
+  \ the first POST /users/sign_in fails with 422 until\n  the routes are loaded (Rails 8 lazy routes vs\
+  \ Devise's Warden setup).\n\nNo new gems. Major upgrades with no advisory behind them (puma 8, redis\
+  \ 6, rspec-rails 8, webmock 6)\nare out of scope."
+acceptance_criteria:
+- bin/bundler-audit check --update reports no vulnerabilities, or each one left has a dated reason in
+  config/bundler-audit.yml and a TODO.md row
+- rspec, rubocop and brakeman pass on the updated lock
+- Each third-party workaround listed in the context was tested against the new versions and is either
+  removed or recorded in a TODO.md row that links the upstream GitHub issue, or says none was found
+- Gemfile comments and docs that name the old versions match the new lock
+plan:
+- Baseline rspec/rubocop/brakeman on the old lock.
+- bundle update within the current constraints; run the checks; commit.
+- doorkeeper-openid_connect 2.x, then jwt 3.x, one at a time; run the checks; commit each.
+- Re-test the listed workarounds; search upstream issues for those that remain; TODO.md rows.
+- Docs, closing note.
+notes: []
