@@ -116,6 +116,26 @@ RSpec.describe "rack-jwt-verifier against the hub", type: :request do
     end
   end
 
+  # An id_token has the hub's issuer and key and, as audience, the client: only
+  # the `typ` header (RFC 9068) tells it from an access token of that client.
+  describe "with a service whose audience is the client" do
+    let(:tokens) { obtain_token_response(user: user, client: client, scope: "openid", resource: nil) }
+    let(:audience) { { iss: "https://hub.test", aud: client.uid } }
+
+    it "accepts the access token" do
+      expect(call(service(jwks_url: jwks_url, decode_options: audience),
+                  tokens.fetch("access_token")).status).to eq(200)
+    end
+
+    it "refuses an id_token presented as an access token" do
+      pending "rack-jwt-verifier 0.4.0, require_typ (TODO.md T52)"
+
+      app = service(jwks_url: jwks_url, decode_options: audience, require_typ: "at+jwt")
+      expect(call(app, tokens.fetch("access_token")).status).to eq(200)
+      expect(call(app, tokens.fetch("id_token")).status).to eq(401)
+    end
+  end
+
   describe "in public_key mode" do
     it "accepts a hub access token with the active key alone, without any fetch" do
       token = obtain_access_token(user: user, client: client, scope: "openid", resource: hub_api)

@@ -87,6 +87,26 @@ RSpec.describe "omniauth-ssoprovider login against the hub", type: :request do
     expect(auth["extra"].keys).to contain_exactly("raw_info", "access_token")
   end
 
+  # RFC 6749 §4.1.3 (TODO.md T56): omniauth-oauth2 before 1.10 added the
+  # callback's own query (?code=…&state=…) here.
+  it "sends the token endpoint exactly the redirect_uri of the authorization request" do
+    finish_login(browser, authorize_at_hub(start_login(browser), user: user))
+
+    expect(a_request(:post, "https://hub.test/oauth/token")
+      .with(body: hash_including("redirect_uri" => OmniauthClientFlow::CALLBACK_URL))).to have_been_made.once
+  end
+
+  it "can be mounted by name, as the gem's README shows" do
+    pending "omniauth-ssoprovider 0.2.0 (TODO.md T44)"
+
+    builder = Rack::Builder.new do
+      use Rack::Session::Cookie, secret: SecureRandom.hex(32)
+      use(OmniAuth::Builder) { provider :ssoprovider, "client-id", nil }
+      run ->(_env) { [200, {}, []] }
+    end
+    expect { builder.to_app }.not_to raise_error
+  end
+
   describe "failures" do
     it "refuses a callback whose state was tampered with (csrf_detected), without calling the hub" do
       callback_url = authorize_at_hub(start_login(browser), user: user)

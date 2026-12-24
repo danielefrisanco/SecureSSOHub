@@ -1,11 +1,11 @@
 id: TASK-039
 title: Refresh the handover prompts for the hub's own gems
 type: docs
-status: todo
+status: in_progress
 priority: high
 created: '2026-12-24'
 updated: '2026-12-24'
-branch: null
+branch: task/039-refresh-the-handover-prompts-for-the-hub
 depends_on:
 - TASK-038
 context: 'User request (2026-12-24): "then prepare handovers for each of my gems". docs/gems/*.md hold
@@ -29,7 +29,17 @@ acceptance_criteria:
 - Each handover describes the hub as it is after the third-party update (dependency versions, token contract,
   workarounds) and states what is left to do in that gem
 - docs/gems/README.md table and the matching TODO.md rows agree with the handovers
+- The open gem bugs that reach the hub (T44 name lookup, T52 id_token accepted as access token) have pending
+  specs that fail once a gem release fixes them; the redirect_uri fix from omniauth-oauth2 1.10 has a
+  passing spec
+- Each handover asks for a changelog entry and names the next version
 plan:
 - Compare each handover with the gem repository and the updated hub.
 - Rewrite what is outdated; update the README table and the TODO.md rows.
-notes: []
+notes:
+- at: 2026-12-24 09:56
+  text: started on task/039-refresh-the-handover-prompts-for-the-hub
+- at: 2026-12-24 09:56
+  text: 'User requests (2026-12-24): tests for the issues found; changelog and version upgrade; one command
+    per repository to start each handover. jwt_auth_client 0.2.2 (jwt 3 support) was prepared in its own
+    repo on branch jwt-3-support, uncommitted: the user had meant a handover, then accepted the change.'

@@ -5,7 +5,22 @@ repository (`../headerguard`, last commit `4513be8`, version 0.3.1).
 Priority: low. The hub works without this change; the value is consolidating
 every security header in one middleware.
 
+**State on 2026-12-24 (hub TASK-038/039).** Nothing below has been built yet;
+0.3.1 is still the newest release. The third-party updates brought no
+replacement and no new problem: the hub's header specs pass on Rails 8.1.4.1
+and Rack 3.2.9, and so does the gem's own suite (88 examples, Rack 3.2.9).
+
 ---
+
+## Rules for this session
+
+- **This gem is independent.** The hub depends on it, never the other way round.
+  Where a spec uses another of my gems, it uses the **official release from
+  rubygems.org**, never a `../` folder or a GitHub checkout.
+- Work only in this repository; sessions in the other gems run at the same time.
+  This gem's own suite is the test. Hub paths below only say where a fact comes from.
+- Every change comes with a spec, a CHANGELOG entry and the version bump named
+  above. Commit on a branch; merging, pushing, tagging and `gem push` are my steps.
 
 ## Who is asking and why
 
@@ -126,28 +141,22 @@ nonce, and keep the consent-page override through the env hook.
 
 ## Docs, versioning, release
 
-- Version 0.4.0. CHANGELOG. README: "Per-request policies", "Nonces"
+- Version 0.4.0: bump `version.rb`; in the CHANGELOG move `[Unreleased]` (the CI
+  notes waiting there) and the changes above to `[0.4.0]`; add Ruby 4.0 to the CI
+  matrix; tag `v0.4.0` (the repo's `/release` skill). README: "Per-request policies", "Nonces"
   (including the Rails bridge and the importmap/Turbo case), and update the
   "Rails CSP DSL" paragraph that today tells users to pass `false`.
 - Rubocop clean, suite green, `gem build` clean.
 
-## Verifying against the hub
+## What the hub does after the release (not part of this session)
 
-```ruby
-# ../SecureSSOHub/Gemfile (temporarily)
-gem "header_guard", path: "../headerguard"
-```
-
-Run `POSTGRES_HOST=localhost bundle exec rspec spec/requests` in the hub with
-the current initializers (must stay green: `content_security_policy: false`
-is untouched). Then, locally only, try the intended hub-side setup: policy in
-header_guard with the bridged nonce, Rails CSP initializer removed, and check
-`spec/requests/oauth/consent_spec.rb` (asserts nonced scripts, no inline
-styles, `form-action` including the redirect target) and the landing/Devise
-page specs. That local edit becomes the hub's T46 task after the release.
+The hub bumps the gem, first with its current setup (`content_security_policy:
+false` must keep working), then moves its policy into header_guard with the bridged
+nonce and drops the Rails CSP initializer (its T46). Its consent page needs nonced
+scripts, no inline styles, and a `form-action` that includes the redirect target.
 
 ## Definition of done
 
 - Changes 1–3 implemented, spec'd, documented, released as 0.4.0.
-- A note back to the hub: exact option names, the Rails bridge recipe that
+- End with a short summary for me: exact option names, the Rails bridge recipe that
   worked, and anything in Rails' nonce handling you had to work around.
