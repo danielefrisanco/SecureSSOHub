@@ -1,7 +1,7 @@
 id: TASK-039
 title: Refresh the handover prompts for the hub's own gems
 type: docs
-status: in_progress
+status: review
 priority: high
 created: '2026-12-24'
 updated: '2026-12-24'
@@ -43,3 +43,12 @@ notes:
   text: 'User requests (2026-12-24): tests for the issues found; changelog and version upgrade; one command
     per repository to start each handover. jwt_auth_client 0.2.2 (jwt 3 support) was prepared in its own
     repo on branch jwt-3-support, uncommitted: the user had meant a handover, then accepted the change.'
+- at: 2026-12-24 10:02
+  text: 'User decisions (2026-12-24): the gems are independent, the hub depends on them; the rack-jwt-verifier
+    link to jwt_auth_client may stay, but only through the official release on rubygems.org, never a ../
+    folder or a GitHub checkout. Tried: 224/0 with the published 0.2.0. The hub-side path recipe left
+    docs/gems/README.md for the same reason.'
+- at: 2026-12-24 10:02
+  text: 'Closing note: five handovers, README table and TODO rows T12, T44, T45, T52, T56 updated; T46
+    and T48 are unchanged and still open. Hub specs added: two pending (T44 mount by name, T52 id_token
+    as bearer), two passing. rspec 448/0 (4 pending), rubocop, brakeman, bundler-audit clean.'

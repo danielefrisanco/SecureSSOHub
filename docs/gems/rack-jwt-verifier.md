@@ -253,7 +253,7 @@ working, so nothing breaks today, but several places send users toward that
   unreleased changes over there can break this gem. Replace both with
   `gem "jwt_auth_client", "~> 0.2"` from rubygems.org in the development/test group,
   and remove `JWT_AUTH_CLIENT_PATH`.
-  The published 0.2.0 installs fine next to jwt 2.10.3.
+  Tried in a copy with the published 0.2.0 on jwt 2.10.3: 224 examples, 0 failures.
 - The published 0.2.0 requires `jwt ~> 2.8`, so it cannot be installed on the jwt 3
   leg: `gemfiles/jwt_3.gemfile` has to leave it out and the interop specs skip there,
   as they do today. Once a release that allows jwt 3 is on rubygems.org (0.2.2 is
