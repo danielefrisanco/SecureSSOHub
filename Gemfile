@@ -38,8 +38,7 @@ gem "rack-cors"
 # --- Testing & Development ---
 group :development, :test do
   # Reference OAuth *client* used only to exercise the hub end to end in specs.
-  gem "omniauth-oauth2"
-  gem "omniauth-ssoprovider", "~> 0.1.2", require: "omniauth/strategies/ssoprovider"
+  gem "omniauth-ssoprovider", "~> 0.2"
   gem "rspec-rails", "~> 6.0"
   # Lint and security scanners, run in CI (`bundle exec rubocop`, brakeman, bundler-audit)
   gem "brakeman", require: false

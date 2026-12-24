@@ -215,9 +215,11 @@ GEM
     omniauth-oauth2 (1.10.2)
       oauth2 (>= 2.0.26, < 3)
       omniauth (~> 2.3, >= 2.3.1)
-    omniauth-ssoprovider (0.1.2)
-      omniauth (~> 2.1)
-      omniauth-oauth2 (~> 1.8)
+    omniauth-ssoprovider (0.2.0)
+      jwt (>= 2.8, < 4)
+      oauth2 (>= 2.1.0, < 3)
+      omniauth (~> 2.4, >= 2.4.3)
+      omniauth-oauth2 (~> 1.10, >= 1.10.2)
     orm_adapter (0.5.0)
     parallel (2.3.0)
     parser (3.3.14.0)
@@ -411,8 +413,7 @@ DEPENDENCIES
   importmap-rails
   jbuilder
   jwt (~> 3.5)
-  omniauth-oauth2
-  omniauth-ssoprovider (~> 0.1.2)
+  omniauth-ssoprovider (~> 0.2)
   pg (~> 1.1)
   pry-rails
   puma (~> 7.2, >= 7.2.1)

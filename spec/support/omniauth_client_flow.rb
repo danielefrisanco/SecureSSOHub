@@ -5,7 +5,7 @@ require "rack/session"
 require "rack/test"
 require "securerandom"
 require "omniauth"
-require "omniauth/strategies/ssoprovider"
+require "omniauth-ssoprovider"
 
 # A client application built the way omniauth-ssoprovider users build one,
 # and the browser that logs a user in through it against the in-process hub
@@ -22,6 +22,9 @@ module OmniauthClientFlow
   CALLBACK_URL = "#{CLIENT_ORIGIN}/auth/ssoprovider/callback".freeze
   HUB_ORIGIN = "https://hub.test".freeze
 
+  # Only the client app of these specs uses OmniAuth; the hub itself does not.
+  OmniAuth.config.allowed_hosts = [URI(CLIENT_ORIGIN).host]
+
   # Every https://hub.test request made over the network reaches the hub.
   # WebMock seeds `rack.session` with a plain Hash that rack-session 2 cannot
   # commit; the back channel needs no session, so it is dropped.
@@ -30,23 +33,22 @@ module OmniauthClientFlow
     stub_request(:any, %r{\A#{Regexp.escape(HUB_ORIGIN)}/}).to_rack(hub)
   end
 
-  # The client app: a cookie session, the strategy mounted by CLASS —
-  # `provider :ssoprovider` cannot find the class in 0.1.2 (T44, finding 1) —
-  # a page handing out OmniAuth 2's request-phase CSRF token, and a callback
-  # that renders the auth hash as JSON. The `resource` indicator is host-app
-  # configuration because 0.1.2 has no option for it (T44, finding 4).
+  # The client app, set up as the README of omniauth-ssoprovider shows: the
+  # strategy mounted by name with nothing but the hub's address (PKCE, scope,
+  # `resource`, nonce and the id_token check are its defaults), a cookie
+  # session, a page handing out OmniAuth 2's request-phase CSRF token, and a
+  # callback that renders the auth hash as JSON.
   #
-  # @param client [Doorkeeper::Application] a confidential client registered with CALLBACK_URL
+  # @param client [Doorkeeper::Application] a client registered with CALLBACK_URL
+  # @param strategy_options options of the strategy on top of its defaults
   # @return [#call]
   def omniauth_client_app(client, **strategy_options)
-    options = { client_options: { site: HUB_ORIGIN }, scope: "openid profile email", pkce: true,
-                authorize_params: { resource: OAuth::Resources.hub_api } }.merge(strategy_options)
     uid = client.uid
-    password = client.plaintext_secret
+    password = client.plaintext_secret if client.confidential?
     Rack::Builder.new do
       use Rack::Session::Cookie, secret: SecureRandom.hex(32), same_site: :lax
       use OmniAuth::Builder do
-        provider OmniAuth::Strategies::SSOProvider, uid, password, options
+        provider :ssoprovider, uid, password, client_options: { site: HUB_ORIGIN }, **strategy_options
       end
       map("/login") do
         run ->(env) { [200, { "content-type" => "text/plain" }, [Rack::Protection::AuthenticityToken.token(env["rack.session"])]] }

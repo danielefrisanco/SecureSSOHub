@@ -1,6 +1,6 @@
 module Api
   module V1
-    # GET /api/v1/userinfo — the profile document omniauth-ssoprovider 0.1.2
+    # GET /api/v1/userinfo — the profile document omniauth-ssoprovider
     # hard-codes: `id` is the uid, `name` and `email` feed the info hash. The
     # OIDC equivalent is /oauth/userinfo (doorkeeper-openid_connect).
     #
