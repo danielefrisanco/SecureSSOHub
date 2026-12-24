@@ -199,3 +199,9 @@ Append-only. Newest entry at the bottom. Written by `/harness:handoff` and `/har
 - T48 and T52 closed, gem side of T40 released. Only omniauth-ssoprovider 0.2.0 (T44) is still to be published; tried against the hub, login works.
 - Commits f4ef712, c7c7e0c and the test follow-up. rspec 460/0 (3 pending) with and without CI=true, docker build. Review: PASS.
 - User: push develop; publish omniauth-ssoprovider 0.2.0, then bump it in the hub.
+
+## 2026-12-24 — TASK-042 done: Adopt omniauth-ssoprovider 0.2 in the end-to-end login specs
+- The login specs run omniauth-ssoprovider 0.2.1 from rubygems.org, mounted by name with its defaults; the 0.1.2 workarounds and the pending T44 example are gone. New examples: auth hash, administrators, public client, login without the userinfo request.
+- All five gems are released: header_guard 0.4.0, rack-jwt-verifier 0.4.0 and omniauth-ssoprovider 0.2.1 are in the hub; omniauth_syncer 0.2.2 and jwt_auth_client 0.2.2 are not used by it.
+- Commits 3394fe8, 3485d47, 8846331. rspec 462/0 (2 pending: T63, T64) with and without CI=true. Review: PASS.
+- User: push develop. Open: T64 (no audit entry for clients created on the Doorkeeper pages), a hub release for the Unreleased changelog entries.

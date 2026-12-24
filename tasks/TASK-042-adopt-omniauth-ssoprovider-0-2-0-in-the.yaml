@@ -1,7 +1,7 @@
 id: TASK-042
 title: Adopt omniauth-ssoprovider 0.2.0 in the end-to-end login specs
 type: test
-status: review
+status: done
 priority: medium
 created: '2026-12-24'
 updated: '2026-12-24'
@@ -38,3 +38,10 @@ notes:
     with and without CI=true, rubocop, brakeman, bundler-audit clean. For the user: client apps should
     move to 0.2.0; the gemspec fixes (MFA flag, issue link) were merged after 0.2.0 was published and
     come with its next version; the tag v0.2.2 of omniauth_syncer is not on GitHub.'
+- at: 2026-12-24 10:50
+  text: 'REVIEW: PASS — no code bug. The three wording points (changelog, userinfo comment and architecture
+    text, gem table) are corrected.'
+- at: 2026-12-24 10:50
+  text: done — hub on omniauth-ssoprovider 0.2.1 (gemspec metadata only, the fixes named in the closing
+    note). rspec 462/0 (2 pending) with and without CI=true on 0.2.1, rubocop, brakeman, bundler-audit
+    clean. The tag v0.2.2 of omniauth_syncer is on GitHub now.
