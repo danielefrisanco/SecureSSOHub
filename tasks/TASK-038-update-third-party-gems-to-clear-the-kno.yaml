@@ -1,11 +1,11 @@
 id: TASK-038
 title: Update third-party gems to clear the known vulnerabilities
 type: chore
-status: todo
+status: in_progress
 priority: critical
 created: '2026-12-24'
 updated: '2026-12-24'
-branch: null
+branch: task/038-update-third-party-gems-to-clear-the-kno
 depends_on: []
 context: "User request (2026-12-24): \"let's update third party gem if possible and see if they fix the\
   \ issues,\notherwise write down as a todo to fix ourselves or check the open issues on github\".\n\n\
@@ -33,4 +33,6 @@ plan:
 - doorkeeper-openid_connect 2.x, then jwt 3.x, one at a time; run the checks; commit each.
 - Re-test the listed workarounds; search upstream issues for those that remain; TODO.md rows.
 - Docs, closing note.
-notes: []
+notes:
+- at: 2026-12-24 09:37
+  text: started on task/038-update-third-party-gems-to-clear-the-kno
