@@ -115,8 +115,9 @@ RSpec.describe "OAuth machine grant", type: :request do
     end
   end
 
-  # Doorkeeper answers unauthorized_client with 401 (RFC 6749 §5.2 would say
-  # 400); the error code is the contract clients act on.
+  # Doorkeeper 5.9 answers unauthorized_client with 401 (RFC 6749 §5.2 would
+  # say 400, as Doorkeeper 6.0 does; TODO.md T58); the error code is the
+  # contract clients act on.
   describe "clients that may not use the grant" do
     it "refuses a public client" do
       public_client = create(:oauth_client, :public, scopes: "introspect")

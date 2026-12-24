@@ -1,0 +1,68 @@
+id: TASK-039
+title: Refresh the handover prompts for the hub's own gems
+type: docs
+status: done
+priority: high
+created: '2026-12-24'
+updated: '2026-12-24'
+branch: task/039-refresh-the-handover-prompts-for-the-hub
+depends_on:
+- TASK-038
+context: 'User request (2026-12-24): "then prepare handovers for each of my gems". docs/gems/*.md hold
+  one
+
+  paste-ready prompt per own gem, last edited 2026-10-04. Since then the hub finished TASK-030 and
+
+  the third-party gems were updated (TASK-038), and the gems moved on: omniauth_syncer 0.2.0 is
+
+  published (README table still says 0.1.0), jwt_auth_client 0.2.1 (docs only) is tagged on GitHub
+
+  but not on rubygems.org. rack-jwt-verifier 0.3.0, omniauth-ssoprovider 0.1.2 and header_guard 0.3.1
+
+  are still the newest releases, so T40, T44, T46, T48 and T52 stay open.
+
+
+  The own gems'' code is not changed by this task; each handover is worked in the gem''s repository.'
+acceptance_criteria:
+- docs/gems has an up-to-date handover for rack-jwt-verifier, omniauth-ssoprovider, header_guard, jwt_auth_client
+  and omniauth_syncer, with the gem's current version and commit
+- Each handover describes the hub as it is after the third-party update (dependency versions, token contract,
+  workarounds) and states what is left to do in that gem
+- docs/gems/README.md table and the matching TODO.md rows agree with the handovers
+- The open gem bugs that reach the hub (T44 name lookup, T52 id_token accepted as access token) have pending
+  specs that fail once a gem release fixes them; the redirect_uri fix from omniauth-oauth2 1.10 has a
+  passing spec
+- Each handover asks for a changelog entry and names the next version
+plan:
+- Compare each handover with the gem repository and the updated hub.
+- Rewrite what is outdated; update the README table and the TODO.md rows.
+notes:
+- at: 2026-12-24 09:56
+  text: started on task/039-refresh-the-handover-prompts-for-the-hub
+- at: 2026-12-24 09:56
+  text: 'User requests (2026-12-24): tests for the issues found; changelog and version upgrade; one command
+    per repository to start each handover. jwt_auth_client 0.2.2 (jwt 3 support) was prepared in its own
+    repo on branch jwt-3-support, uncommitted: the user had meant a handover, then accepted the change.'
+- at: 2026-12-24 10:02
+  text: 'User decisions (2026-12-24): the gems are independent, the hub depends on them; the rack-jwt-verifier
+    link to jwt_auth_client may stay, but only through the official release on rubygems.org, never a ../
+    folder or a GitHub checkout. Tried: 224/0 with the published 0.2.0. The hub-side path recipe left
+    docs/gems/README.md for the same reason.'
+- at: 2026-12-24 10:02
+  text: 'Closing note: five handovers, README table and TODO rows T12, T44, T45, T52, T56 updated; T46
+    and T48 are unchanged and still open. Hub specs added: two pending (T44 mount by name, T52 id_token
+    as bearer), two passing. rspec 448/0 (4 pending), rubocop, brakeman, bundler-audit clean.'
+- at: 2026-12-24 10:04
+  text: 'REVIEW: FAIL — six text points: camelization in a file the hub does not load, sessions told to
+    merge/tag, T12 and T56 rows contradicting their notes, email_verified missing from the id_token claims,
+    stale intro. All fixed; the T44 pending spec was shown to flip with a patched strategy file.'
+- at: 2026-12-24 10:04
+  text: 'For the user: run the five commands in docs/gems/README.md, one session per gem repository; review
+    the uncommitted branch jwt-3-support in jwt_auth_client; then merge, tag and publish each gem. Afterwards
+    bump the gem in the hub.'
+- at: 2026-12-24 10:05
+  text: 'REVIEW: PASS — all five criteria met on cd53568; the minor wording point in the Phase 2 intro
+    of TODO.md is fixed'
+- at: 2026-12-24 10:05
+  text: done — handovers checked by the reviewer against the gem HEADs and the hub code; rspec 448/0 (4
+    pending), rubocop, brakeman, bundler-audit clean

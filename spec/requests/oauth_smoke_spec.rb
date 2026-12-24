@@ -30,6 +30,20 @@ RSpec.describe "OAuth core installation", type: :request do
     end
   end
 
+  # An administrator can create an approved client there without an audit
+  # event; the hub manages clients through OAuth::Clients only.
+  describe "Doorkeeper's own pages" do
+    it "are not served" do
+      pending "TODO.md T64"
+
+      sign_in create(:user, :admin)
+      %w[/oauth/applications /oauth/authorized_applications /oauth/token/info].each do |path|
+        get path
+        expect(response).to have_http_status(:not_found), path
+      end
+    end
+  end
+
   describe "schema" do
     it "has the Doorkeeper and OpenID Connect tables" do
       tables = ActiveRecord::Base.connection.tables

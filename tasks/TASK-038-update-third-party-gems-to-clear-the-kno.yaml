@@ -1,0 +1,70 @@
+id: TASK-038
+title: Update third-party gems to clear the known vulnerabilities
+type: chore
+status: done
+priority: critical
+created: '2026-12-24'
+updated: '2026-12-24'
+branch: task/038-update-third-party-gems-to-clear-the-kno
+depends_on: []
+context: "User request (2026-12-24): \"let's update third party gem if possible and see if they fix the\
+  \ issues,\notherwise write down as a todo to fix ourselves or check the open issues on github\".\n\n\
+  bundler-audit on 2026-12-24 reports 99 advisories against Gemfile.lock (last touched 2026-10-06),\n\
+  so the blocking CI step `bin/bundler-audit check --update` fails. A scratch `bundle lock --update`\n\
+  within the current Gemfile constraints cleared 97. The two left are held back by the Gemfile:\ndoorkeeper-openid_connect\
+  \ 1.10.5 (GHSA-9h43-g84r-c93m, fixed in 2.0.0; the affected gem feature,\ndynamic_client_registration,\
+  \ is off in the hub) and jwt 2.10.3 (GHSA-gp6v-qjfx-hrxc, fixed in 3.3.1).\n\nHub-side workarounds and\
+  \ findings caused by third-party gems, to re-check against the new versions:\n- Gemfile pins json ~>\
+  \ 2.21 because of rack-session 2.1.2 (json 3 raised ArgumentError per request).\n- T58 / TASK-035: Doorkeeper\
+  \ answers unauthorized_client with 401 instead of 400.\n- TASK-029 finding: on a cold dev/test process\
+  \ the first POST /users/sign_in fails with 422 until\n  the routes are loaded (Rails 8 lazy routes vs\
+  \ Devise's Warden setup).\n\nNo new gems. Major upgrades with no advisory behind them (puma 8, redis\
+  \ 6, rspec-rails 8, webmock 6)\nare out of scope."
+acceptance_criteria:
+- bin/bundler-audit check --update reports no vulnerabilities, or each one left has a dated reason in
+  config/bundler-audit.yml and a TODO.md row
+- rspec, rubocop and brakeman pass on the updated lock
+- Each third-party workaround listed in the context was tested against the new versions and is either
+  removed or recorded in a TODO.md row that links the upstream GitHub issue, or says none was found
+- Gemfile comments and docs that name the old versions match the new lock
+- Each issue found or fixed in this task has a spec that would fail if it came back; an issue left open
+  upstream has a spec that pins today's behaviour, so a fixed release is noticed
+plan:
+- Baseline rspec/rubocop/brakeman on the old lock.
+- bundle update within the current constraints; run the checks; commit.
+- doorkeeper-openid_connect 2.x, then jwt 3.x, one at a time; run the checks; commit each.
+- Re-test the listed workarounds; search upstream issues for those that remain; TODO.md rows.
+- Docs, closing note.
+notes:
+- at: 2026-12-24 09:37
+  text: started on task/038-update-third-party-gems-to-clear-the-kno
+- at: 2026-12-24 09:38
+  text: 'User request (2026-12-24): "remember we need to add tests for the issues we found/fix" - added
+    as an acceptance criterion.'
+- at: 2026-12-24 09:51
+  text: 'User decision (2026-12-24): install Ruby 3.4.13 locally with rbenv and switch the hub to it (CVE-2026-132825,
+    found by the updated brakeman; not in the original scope, but the brakeman criterion cannot pass without
+    it).'
+- at: 2026-12-24 09:51
+  text: 'Closing: criteria - (1) bin/bundler-audit check --update: 99 advisories before, none after, no
+    ignores. (2) rspec 444/0 (2 pending: Devise #5844/T63, Doorkeeper pages/T64), rubocop and brakeman
+    clean on Ruby 3.4.13. (3) workarounds: json 2.x pin removed (Rails 8.1.4 supports json 3, rails/rails#58601;
+    the pin blamed rack-session); unauthorized_client 401 stays in Doorkeeper 5.9.10, fixed in 6.0.0.rc4,
+    no upstream issue found (T58/TASK-035); cold-start sign-in still open as heartcombo/devise#5844 (T63).
+    (4) Gemfile comments, README, Dockerfile and .ruby-version match the lock. (5) specs: spec/requests/third_party_regressions_spec.rb
+    (address spoofing, open redirect on deny, the gem''s own registration endpoint, cold start pending),
+    the nbf case in spec/integration/rack_jwt_verifier_flow_spec.rb; run against the old lock, the spoofing,
+    deny and nbf specs fail there, so these three were reachable. The registration endpoint was never
+    on. Found on the way: T64 (Doorkeeper''s /oauth/applications creates approved clients without an audit
+    event, pending spec in oauth_smoke_spec) and T65 (unused Action Cable). Caddy must drop a client-sent
+    Forwarded header: noted on TASK-033. User: run db:migrate on deploy (post_logout_redirect_uris) and
+    rebuild the image (Ruby 3.4.13).'
+- at: 2026-12-24 09:53
+  text: 'REVIEW: FAIL — docs/gems/rack-jwt-verifier.md cited jwt 2.10.3 line numbers; also a pending spec
+    that hid subprocess crashes and unclear T58 wording. All three fixed.'
+- at: 2026-12-24 09:56
+  text: 'REVIEW: PASS — all five criteria met on 1103ea5; one non-blocking wording point in the rack-jwt-verifier
+    handover, taken into TASK-039'
+- at: 2026-12-24 09:56
+  text: done — 99 advisories to 0, Ruby 3.4.13, json pin gone; rspec 444/0 (2 pending upstream/hub bugs),
+    rubocop, brakeman, bundler-audit clean, docker build checked; new specs fail on the old lock

@@ -1,0 +1,47 @@
+id: TASK-042
+title: Adopt omniauth-ssoprovider 0.2.0 in the end-to-end login specs
+type: test
+status: done
+priority: medium
+created: '2026-12-24'
+updated: '2026-12-24'
+branch: task/042-adopt-omniauth-ssoprovider-0-2-0-in-the
+depends_on: []
+context: 'User (2026-12-24): the gems are being released; omniauth-ssoprovider 0.2.0 is on rubygems.org.
+  The hub uses
+
+  it only in development and test, as the reference client that proves a login works end to end. 0.1.2
+  needed
+
+  workarounds in spec/support/omniauth_client_flow.rb (T44): mounting by class, pkce, scope and resource
+  by
+
+  hand. omniauth_syncer 0.2.2 is released too; the hub does not use it.'
+acceptance_criteria:
+- The hub tests run omniauth-ssoprovider ~> 0.2 from rubygems.org, mounted by name with its defaults;
+  the workarounds for 0.1.2 and the pending T44 example are gone
+- The specs cover what 0.2.0 hands a client app (auth hash with roles, scope, email_verified, verified
+  id_token), a login of a public client, and a login without the userinfo request
+- rspec passes with and without CI=true; rubocop, brakeman and bundler-audit are clean
+- TODO.md rows T44 and T45, comments, docs and CHANGELOG.md name the released versions
+plan:
+- Bump the gem, simplify the client app of the specs.
+- Replace the 0.1.2 examples, add public client and userinfo false.
+- Docs, TODO rows, changelog.
+notes:
+- at: 2026-12-24 10:45
+  text: started on task/042-adopt-omniauth-ssoprovider-0-2-0-in-the
+- at: 2026-12-24 10:46
+  text: 'Closing note: omniauth-ssoprovider 0.2.0 from rubygems.org, mounted by name with its defaults;
+    the direct omniauth-oauth2 entry and all 0.1.2 workarounds are gone, the T44 example is no longer
+    pending. The gem is used in development and test only. rspec 462/0 (2 pending: T63 upstream, T64)
+    with and without CI=true, rubocop, brakeman, bundler-audit clean. For the user: client apps should
+    move to 0.2.0; the gemspec fixes (MFA flag, issue link) were merged after 0.2.0 was published and
+    come with its next version; the tag v0.2.2 of omniauth_syncer is not on GitHub.'
+- at: 2026-12-24 10:50
+  text: 'REVIEW: PASS — no code bug. The three wording points (changelog, userinfo comment and architecture
+    text, gem table) are corrected.'
+- at: 2026-12-24 10:50
+  text: done — hub on omniauth-ssoprovider 0.2.1 (gemspec metadata only, the fixes named in the closing
+    note). rspec 462/0 (2 pending) with and without CI=true on 0.2.1, rubocop, brakeman, bundler-audit
+    clean. The tag v0.2.2 of omniauth_syncer is on GitHub now.

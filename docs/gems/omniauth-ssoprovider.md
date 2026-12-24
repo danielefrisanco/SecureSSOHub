@@ -1,10 +1,34 @@
 # omniauth-ssoprovider — handover prompt (0.1.2 → 0.2.0)
 
+> **Done:** 0.2.0 was released on 2026-12-24. Kept as a record; do not start a session from it.
+
 Paste this whole file into a Claude session opened in the
 `omniauth-ssoprovider` repository (`../omniauth-ssoprovider`, last commit
 `3c25193`, version 0.1.2).
+Priority: **high** — the README example does not boot.
+
+**State on 2026-12-24 (hub TASK-038/039).** Nothing below has been built yet;
+0.1.2 is still the newest release. Re-checked against the hub with omniauth
+2.4.3, omniauth-oauth2 1.10.2 and oauth2 2.1.0:
+
+- **solved upstream:** finding 11 (`redirect_uri` with the callback query) and
+  finding 8 (a 401 from userinfo). The gem only has to require those versions
+  (finding 12);
+- **still there:** findings 1–7 and 10;
+- **corrected:** finding 9;
+- **new:** findings 12 and 13.
 
 ---
+
+## Rules for this session
+
+- **This gem is independent.** The hub depends on it, never the other way round.
+  Where a spec uses another of my gems, it uses the **official release from
+  rubygems.org**, never a `../` folder or a GitHub checkout.
+- Work only in this repository; sessions in the other gems run at the same time.
+  This gem's own suite is the test. Hub paths below only say where a fact comes from.
+- Every change comes with a spec, a CHANGELOG entry and the version bump named
+  above. Commit on a branch; merging, pushing, tagging and `gem push` are my steps.
 
 ## Who is asking and why
 
@@ -12,11 +36,11 @@ I maintain `omniauth-ssoprovider`, an `OmniAuth::Strategies::OAuth2` subclass
 (`lib/omniauth/strategies/ssoprovider.rb`) that logs a Rails app in against a
 custom SSO server: authorize → token → `GET user_info_url` → `uid`/`info`/`extra`.
 I also build **SecureSSOHub** (`../SecureSSOHub`), the OAuth 2.1 / OpenID
-Connect server this strategy is meant to talk to. The hub now implements the
-whole server side (authorization endpoint with mandatory PKCE, token endpoint
-issuing RS256 JWTs and id_tokens, `/api/v1/userinfo`, JWKS) and its next task
-(TASK-023) runs **this exact gem** end to end against the in-process hub as
-the proof that the hub honours the contract its client gems expect.
+Connect server this strategy is meant to talk to. The hub implements the whole
+server side (authorization endpoint with mandatory PKCE, token endpoint issuing
+RS256 JWTs and id_tokens, `/api/v1/userinfo`, JWKS, discovery), and its suite
+runs **this exact gem** end to end against the in-process hub (TASK-023) as the
+proof that the hub honours the contract its client gems expect.
 
 Auditing the gem against the hub found one boot-breaking bug and a set of
 gaps between what the strategy does and what an OAuth 2.1 / OIDC client
@@ -66,7 +90,7 @@ Endpoints, relative to the hub issuer (`client_options.site`, e.g. `https://hub.
 
   ```json
   { "id": "<sso_id>", "sub": "<sso_id>", "name": "…", "email": "…",
-    "email_verified": false, "roles": ["admin"] }
+    "email_verified": true, "roles": ["admin"] }
   ```
 
   `id`/`sub`/`roles` always; `name` only with the `profile` scope; `email` and
@@ -75,13 +99,15 @@ Endpoints, relative to the hub issuer (`client_options.site`, e.g. `https://hub.
   `name`, `email`, `email_verified` with the same scope gating).
 - `GET /.well-known/jwks.json` — RSA public keys (`kid`, `use: "sig"`,
   `alg: "RS256"`; two keys during a rotation). `GET /.well-known/openid-configuration`
-  and `/.well-known/oauth-authorization-server` arrive with the hub's TASK-021.
+  and `/.well-known/oauth-authorization-server` list every endpoint.
 
 Access-token claims (RFC 9068, header `typ: "at+jwt"`, `kid`): `iss`, `sub`
 (sso_id), `aud` (the `resource` or the client id), `azp` (client id),
 `scope` + `scopes`, `jti`, `iat`, `nbf`, `exp`, `name`/`email`/`email_verified`
-(scope-gated), `admin` (boolean). id_token claims: `iss`, `sub`, `aud` = client
-id, `nonce`, `auth_time`, `at_hash`, `exp`, `iat`, `name`/`email` (scope-gated).
+(scope-gated; `email_verified` is true once the user confirmed the address),
+`admin` (boolean). id_token claims: `iss`, `sub`, `aud` = client
+id, `nonce`, `auth_time`, `at_hash`, `exp`, `iat`, `name`/`email`/`email_verified`
+(scope-gated).
 
 Scope catalogue: `openid`, `profile`, `email`, `offline_access`, `admin:clients`,
 `admin:users`, `admin:tokens`, `admin:audit`, `introspect` (machine only).
@@ -117,32 +143,48 @@ A client may only request scopes it was registered with.
    works against `/oauth/userinfo`.
 7. **`extra` exposes only `raw_info` and `access_token`**: no `refresh_token`,
    `expires_at`, `id_token` claims, `roles`, `email_verified`.
-8. **Errors**: `raw_info` rescues `OAuth2::Error` only to re-raise it; a 401
-   from userinfo should become an OmniAuth failure (`fail!(:invalid_credentials, e)`),
-   not a 500.
-9. **Spec suite** (`spec/omniauth/strategies/ssoprovider_spec.rb`) relies on a
-   `strategy` helper that is "assumed from OmniAuth test helpers" and is not
-   defined; the file does not run green. There is no request-level test of the
-   callback phase.
+8. **Errors** — *solved upstream.* `raw_info` rescues `OAuth2::Error` only to
+   re-raise it, but with omniauth-oauth2 1.10.2 a 401 from userinfo ends as an
+   `invalid_credentials` failure on `/auth/failure`, not a 500 (checked against
+   the hub). The rescue can go; keep a spec for it.
+9. **Spec suite** (`spec/omniauth/strategies/ssoprovider_spec.rb`): it runs green
+   (9 examples on today's dependencies; an earlier version of this file said it
+   does not), but it stubs `full_host`, `callback_url` and the session, so it
+   passes although `provider :ssoprovider` cannot boot. Nothing goes through
+   `OmniAuth::Builder`. `.rubocop.yml` exists, but rubocop is not in the Gemfile.
 10. **Packaging**: the README says `require: 'omniauth/strategies/ssoprovider'`;
     Bundler's default require for a gem named `omniauth-ssoprovider` is
     `omniauth-ssoprovider` (with the dash), which does not exist, so
     `gem "omniauth-ssoprovider"` without `require:` loads nothing.
-    `required_ruby_version` spans `>= 2.7 < 4`; `omniauth-test ~> 0.0.11` is
-    an odd dev dependency.
-11. **`redirect_uri` at the token endpoint carries the callback query**
-    (found by the hub's TASK-023). `omniauth-oauth2` 1.9 passes OmniAuth's
+    `required_ruby_version` spans `>= 2.7 < 4`, which shuts out Ruby 4;
+    `omniauth-test ~> 0.0.11` is an odd dev dependency. Three built `.gem` files
+    and `.rspec_status` are committed.
+11. **`redirect_uri` at the token endpoint carries the callback query** —
+    *solved by omniauth-oauth2 1.10.2*, which sends the bare callback URL
+    (checked against the hub). As found by the hub's TASK-023, 1.9 passes OmniAuth's
     `callback_url` — `full_host + callback_path + query_string` — to the code
     exchange, so the token request says
     `redirect_uri=https://app/auth/ssoprovider/callback?code=…&state=…` while
     the authorization request said the bare URL. The hub accepts it today
     only because Doorkeeper drops the query when comparing; RFC 6749 §4.1.3
     requires identical values and the hub will enforce it (T56).
+12. **Dependency floors let vulnerable versions in** (2026-12-24). The gemspec
+    allows omniauth 2.1 and omniauth-oauth2 1.8, and through them oauth2 2.0.x:
+    host-header injection in omniauth before 2.2.0 (CVE-2026-63183), slow auth
+    hashes before 2.4.3 (GHSA-hrv3-7rwv-g99h), and, **critical**, OAuth logins
+    leaking across redirects in oauth2 before 2.1.0 (GHSA-h4fh-g8xf-8255). The
+    committed `Gemfile.lock` has omniauth 2.1.4 and oauth2 2.0.17.
+13. **Callback host** (2026-12-24). OmniAuth 2.4 warns when it builds the callback
+    URL from the request's `Host` header, which a client can forge, and asks for
+    `OmniAuth.config.full_host` or `OmniAuth.config.allowed_hosts`. The README
+    mentions neither.
 
 ## Requested changes
 
-1. Register the name: in `lib/omniauth/ssoprovider.rb`
-   `OmniAuth.config.add_camelization "ssoprovider", "SSOProvider"`; add
+1. Register the name: `OmniAuth.config.add_camelization "ssoprovider",
+   "SSOProvider"` in `lib/omniauth/strategies/ssoprovider.rb`, next to the class, so
+   it also works for apps that keep today's
+   `require: "omniauth/strategies/ssoprovider"` (the hub does). Add
    `lib/omniauth-ssoprovider.rb` that requires it, so both
    `gem "omniauth-ssoprovider"` and `provider :ssoprovider` work with no
    `require:` option. Drop `OmniAuth.ssoprovider_strategy`. Fix the README.
@@ -190,8 +232,8 @@ A client may only request scopes it was registered with.
    roles claim to the id_token / OIDC userinfo. Report the choice in the note
    back.
 7. `uid`: `raw_info['sub'] || raw_info['id']`, stringified.
-8. Failure handling: wrap `raw_info` so a non-2xx from userinfo calls
-   `fail!(:invalid_credentials, error)`; map the authorize-callback `error`
+8. Failure handling: drop the re-raising rescue in `raw_info` (finding 8) and pin
+   the behaviour with a spec; map the authorize-callback `error`
    parameter through `omniauth-oauth2`'s existing `CallbackError` (it already
    does `fail!(error, …)`; verify `access_denied` and `invalid_scope` reach
    `omniauth.error.type` — `unauthorized_client` never reaches the callback).
@@ -215,19 +257,30 @@ A client may only request scopes it was registered with.
       userinfo 401 → `invalid_credentials`;
     - a fixture builder that mints hub-shaped access tokens and id_tokens
       (claims listed above) so the specs stay aligned with the hub contract.
-11. Packaging: `required_ruby_version >= 3.1`; drop `omniauth-test`; rubocop
-    config; CHANGELOG; version 0.2.0. README rewritten around the hub flow:
+11. Packaging: `required_ruby_version >= 3.1` without an upper bound; drop
+    `omniauth-test`; rubocop in the Gemfile and in CI; Ruby 3.4 and 4.0 in the CI
+    matrix; remove the committed `.gem` files and `.rspec_status`; version 0.2.0.
+    CHANGELOG: `[0.2.0]` with the changed defaults (`pkce`, `scope`) and raised
+    floors under "Breaking", and upgrade notes from 0.1.2: what a host app can
+    now delete (`require:`, mounting by class, `pkce: true`, `scope`,
+    `authorize_params`). Remove the placeholder `[Unreleased]` bullets. README rewritten around the hub flow:
     Rails setup (`provider :ssoprovider, id, secret, client_options: { site: }`),
     public vs confidential client, scopes, `resource`, what is in the auth
     hash, how to use `extra['access_token']` against a service protected by
     `rack-jwt-verifier`, refresh tokens (the strategy does not refresh; show
     the `oauth2` snippet), and the error table.
-12. Exact `redirect_uri` in the code exchange (finding 11): override
-    `callback_url` to `full_host + callback_path` (no `query_string`), or
-    honour an explicit `redirect_uri` option first; a unit spec asserts the
-    token request's `redirect_uri` equals the authorization request's.
+12. Exact `redirect_uri` in the code exchange (finding 11): no override needed
+    with omniauth-oauth2 >= 1.10.2; a spec asserts that the token request's
+    `redirect_uri` equals the authorization request's.
+13. Dependency floors (finding 12): `omniauth ~> 2.4, >= 2.4.3`,
+    `omniauth-oauth2 ~> 1.10, >= 1.10.2`, `oauth2 >= 2.1.0, < 3`; refresh or
+    drop the committed `Gemfile.lock`; run `bundler-audit` in CI. The next
+    omniauth-oauth2 changes `CallbackError` (its changelog, "Unreleased"): read
+    the error through `error` and `error_description`.
+14. README: show `OmniAuth.config.allowed_hosts` (or `full_host`) in the Rails
+    setup and say why (finding 13).
 
-## Verifying against the hub
+## How the hub uses the gem (background, not part of this session)
 
 The hub's TASK-023 spec (`spec/integration/omniauth_ssoprovider_flow_spec.rb`,
 plumbing in `spec/support/omniauth_client_flow.rb`) mounts 0.1.2 in a minimal
@@ -242,24 +295,16 @@ the hub). With 0.1.2 the host app has to supply what findings 1, 2, 4 and 5
 describe: mount by class, `pkce: true`, `scope: "openid profile email"`,
 `authorize_params: { resource: "https://hub.test/api" }`. After the release the
 hub bumps the gem, switches to `provider :ssoprovider` and drops those options
-where the new defaults cover them.
-
-To try the gem against the hub locally before releasing:
-
-```ruby
-# ../SecureSSOHub/Gemfile (test group, temporarily)
-gem "omniauth-ssoprovider", path: "../omniauth-ssoprovider"
-```
-
-```bash
-cd ../SecureSSOHub && bundle install && POSTGRES_HOST=localhost bundle exec rspec spec/integration
-```
+where the new defaults cover them. The hub has a `pending` example that mounts
+`provider :ssoprovider`; it turns into a failure once the lookup works, which is
+the signal to do that.
 
 ## Definition of done
 
-- Findings 1–11 addressed, spec suite green, rubocop clean, README and
-  CHANGELOG updated, 0.2.0 built.
-- A note back to the hub with: the final option names and defaults
+- Findings 1–13 addressed, spec suite green, rubocop clean, README and
+  CHANGELOG updated, 0.2.0 committed on a branch and `gem build` clean.
+  The repo has no tags yet; I tag `v0.2.0` when I release.
+- End with a short summary for me: the final option names and defaults
   (`pkce`, `scope`, `resource`, `userinfo`, `issuer`), how a nil client secret
   is sent to the token endpoint, and anything the hub does that made the
   client side awkward (feeds the hub's TODO.md).

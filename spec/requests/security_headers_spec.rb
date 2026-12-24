@@ -30,4 +30,37 @@ RSpec.describe "Security headers", type: :request do
     expect(response.headers["content-security-policy"]).to include("script-src 'self' 'nonce-")
     expect(response.headers["x-frame-options"]).to eq("DENY")
   end
+
+  # header_guard sits outside the /api guard, which answers these itself.
+  it "sends the headers with a refused API call, and no CSP with JSON" do
+    get "/api/v1/userinfo"
+    expect(response).to have_http_status(:unauthorized)
+    expect(response.headers).to include("x-content-type-options" => "nosniff", "x-frame-options" => "DENY")
+    expect(response.headers["strict-transport-security"]).to include("max-age=")
+    expect(response.headers).not_to have_key("content-security-policy")
+  end
+
+  it "leaves the CSP to header_guard alone" do
+    stack = Rails.application.middleware.map(&:name)
+    expect(stack).to include("HeaderGuard::Middleware")
+    expect(stack).not_to include("ActionDispatch::ContentSecurityPolicy::Middleware")
+    expect(stack.index("HeaderGuard::Middleware")).to be < stack.index("RackJwtVerifier::Middleware")
+  end
+
+  describe ContentPolicy do
+    it "is the hub's strict policy, upgrading http links only where the hub runs on https" do
+      strict = "default-src 'self'; base-uri 'self'; font-src 'self'; form-action 'self'; " \
+               "frame-ancestors 'none'; img-src 'self' data:; object-src 'none'; connect-src 'self'; " \
+               "script-src 'self' {nonce}; style-src 'self'"
+
+      expect(described_class.build).to eq(strict)
+      expect(described_class.build(https_only: true)).to eq("#{strict}; upgrade-insecure-requests")
+    end
+
+    it "replaces a directive without touching the others" do
+      policy = described_class.build("img-src" => "'self' https:")
+      expect(policy).to include("; img-src 'self' https:; ", "script-src 'self' {nonce}")
+      expect(policy.scan("img-src").size).to eq(1)
+    end
+  end
 end

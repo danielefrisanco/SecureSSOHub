@@ -175,3 +175,33 @@ Append-only. Newest entry at the bottom. Written by `/harness:handoff` and `/har
 - User decisions: existing users confirmed; breach-check outage behaviour configurable (warn/block/off), per-role/per-user mode left for the Phase 2 gate. Also on develop: roadmap row T62 (final review of decisions, plain-English + Mermaid docs, in-app explanations, guided steps — design open).
 - Commits 4a6e411, 70a4c89, 14b2ec2. rspec 437/0, rubocop, brakeman clean. Review: PASS.
 - User: before deploying set `SMTP_ADDRESS`, `MAILER_FROM` (+ `SMTP_PORT`/`SMTP_USERNAME`/`SMTP_PASSWORD` as needed) and run db:migrate. Follow-ups for TASK-037: per-role breach-check mode, Devise paranoid mode, optional self-hosted Pwned Passwords mirror.
+
+## 2026-12-24 — TASK-038 done: Update third-party gems to clear the known vulnerabilities
+- bundler-audit 99 → 0 without ignores: Rails 8.1.4.1, Doorkeeper 5.9.10, doorkeeper-openid_connect 2.1.1 (new column `post_logout_redirect_uris`), jwt 3.5, json 3 (2.x pin gone, fixed by Rails), Rack 3.2.9, Puma 7.2.5; Ruby 3.4.13 (CVE-2026-132825, user approved). Three of the holes were reachable in the hub and have specs that fail on the old lock: address spoofing, open redirect on deny, non-numeric `nbf`.
+- Not fixed upstream, now TODO rows: T63 cold-start sign-in (heartcombo/devise#5844), T58 stays (fixed in Doorkeeper 6.0). Found on the way: **T64** `/oauth/applications` of Doorkeeper creates approved clients without an audit event, T65 unused Action Cable. TASK-033 note: Caddy must drop a client-sent `Forwarded` header.
+- Commits 1be62d9, d6b2f73, 31f7951, 46a3cd2, 185ce6b, a36aa74, 83a3159, 1103ea5. rspec 444/0 (2 pending), rubocop, brakeman, docker build clean. Review: PASS (second round).
+- User: on deploy run db:migrate and rebuild the image (Ruby 3.4.13).
+
+## 2026-12-24 — TASK-039 done: Refresh the handover prompts for the own gems
+- Five self-contained handovers in `docs/gems/` (rack-jwt-verifier 0.4.0, omniauth-ssoprovider 0.2.0, jwt_auth_client 0.2.2, omniauth_syncer 0.2.1, header_guard 0.4.0), each with tests, changelog and version bump; README has one start command per repository. User decision: gems are independent, the hub depends on them, and where one gem tests against another it uses the official rubygems.org release.
+- Hub specs: `pending` for T44 (mount by name) and T52 (id_token accepted as bearer), which fail once a release fixes them; T56 is no longer blocked (omniauth-oauth2 1.10.2 sends the exact redirect_uri).
+- Commits 29c68dd, 1faae3d, cd53568. rspec 448/0 (4 pending), rubocop, brakeman clean. Review: PASS (second round).
+- User: run the five commands in `docs/gems/README.md`; review branch `jwt-3-support` in jwt_auth_client; merge, tag and publish the gems.
+
+## 2026-12-24 — TASK-040 done: Adopt header_guard 0.4.0 and close the released gem handovers
+- header_guard 0.4.0 replaces the Rails CSP middleware (`middleware.swap`) and uses the nonce Rails generates; the policy lives in `lib/middleware/content_policy.rb`, the consent page sends its own variant. HTML pages: same policy as before; the 401 of `/api` now carries the security headers; JSON has no CSP.
+- jwt_auth_client 0.2.2 and omniauth_syncer 0.2.1 are released; the hub uses neither (T12, T45). New rows/notes: T66 (`form_post` probably blocked by the CSP), T36 (static error pages without header_guard headers).
+- Commits a12a525, 75cb08f and the empty-host fix. rspec 458/0 (4 pending) with and without CI=true. Review: PASS.
+- User: push develop.
+
+## 2026-12-24 — TASK-041 done: Adopt rack-jwt-verifier 0.4.0 with token type check and in-process keys
+- The `/api` guard requires `typ: at+jwt` and gets the keys of the hub through the supported `jwks:` option; placeholder key and pass-through are gone. Without a signing key (docker build) a throwaway key keeps the guard mounted. The hub was not exposed to T52 (audience and revocation checks), other services can be: they should set `require_typ`.
+- T48 and T52 closed, gem side of T40 released. Only omniauth-ssoprovider 0.2.0 (T44) is still to be published; tried against the hub, login works.
+- Commits f4ef712, c7c7e0c and the test follow-up. rspec 460/0 (3 pending) with and without CI=true, docker build. Review: PASS.
+- User: push develop; publish omniauth-ssoprovider 0.2.0, then bump it in the hub.
+
+## 2026-12-24 — TASK-042 done: Adopt omniauth-ssoprovider 0.2 in the end-to-end login specs
+- The login specs run omniauth-ssoprovider 0.2.1 from rubygems.org, mounted by name with its defaults; the 0.1.2 workarounds and the pending T44 example are gone. New examples: auth hash, administrators, public client, login without the userinfo request.
+- All five gems are released: header_guard 0.4.0, rack-jwt-verifier 0.4.0 and omniauth-ssoprovider 0.2.1 are in the hub; omniauth_syncer 0.2.2 and jwt_auth_client 0.2.2 are not used by it.
+- Commits 3394fe8, 3485d47, 8846331. rspec 462/0 (2 pending: T63, T64) with and without CI=true. Review: PASS.
+- User: push develop. Open: T64 (no audit entry for clients created on the Doorkeeper pages), a hub release for the Unreleased changelog entries.

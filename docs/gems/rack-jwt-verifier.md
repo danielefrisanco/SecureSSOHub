@@ -1,9 +1,28 @@
 # rack-jwt-verifier — handover prompt (0.3.0 → 0.4.0)
 
+> **Done:** 0.4.0 was released on 2026-12-24. Kept as a record; do not start a session from it.
+
 Paste this whole file into a Claude session opened in the `rack_jwt_verifier`
 repository (`../rack_jwt_verifier`, last commit `963974a`, version 0.3.0).
+Priority: **high** — change 2 (`require_typ`) is a security fix.
+
+**State on 2026-12-24 (hub TASK-038/039).** Nothing below has been built yet;
+0.3.0 is still the newest release. The hub now runs Rails 8.1.4.1, Ruby 3.4.13,
+**ruby-jwt 3.5.0**, json 3 and Rack 3.2.9, and 0.3.0 works on all of them. The
+id_token confusion of change 2 was reproduced again: a service configured with
+`aud: <client_id>` answers 200 to the hub's id_token. Change 7 is new.
 
 ---
+
+## Rules for this session
+
+- **This gem is independent.** The hub depends on it, never the other way round.
+  Where a spec uses another of my gems, it uses the **official release from
+  rubygems.org**, never a `../` folder or a GitHub checkout.
+- Work only in this repository; sessions in the other gems run at the same time.
+  This gem's own suite is the test. Hub paths below only say where a fact comes from.
+- Every change comes with a spec, a CHANGELOG entry and the version bump named
+  above. Commit on a branch; merging, pushing, tagging and `gem push` are my steps.
 
 ## Who is asking and why
 
@@ -14,8 +33,8 @@ I maintain `rack-jwt-verifier`, a Rack middleware that verifies bearer JWTs
 doorkeeper-openid_connect + doorkeeper-jwt) that issues RS256 access tokens.
 The hub is now the first real consumer of this gem: it protects its own
 `/api/**` with it, and every downstream service that trusts the hub will use
-it unchanged. Wiring it into the hub exposed four gaps. Two matter now (one is
-a security fix), two are for the hub's upcoming MCP endpoint.
+it unchanged. Using it in the hub led to the seven changes below; change 2 is a
+security fix, some of the others prepare the hub's upcoming MCP endpoint.
 
 The hub repository is `../SecureSSOHub`. The files named below are there.
 Do not modify the hub from this session; the hub gets a version bump once the
@@ -37,13 +56,13 @@ of the signing key), `typ: "at+jwt"`, `alg: "RS256"`. Payload
 | `jti` | UUID, unique per token |
 | `iat`, `nbf`, `exp` | `nbf` = `iat`, `exp` = `iat` + 600 s |
 | `name` | only with the `profile` scope |
-| `email`, `email_verified` | only with the `email` scope |
-| `admin` | boolean |
+| `email`, `email_verified` | only with the `email` scope; `email_verified` is true once the user confirmed the address (hub TASK-030) |
+| `admin` | boolean; absent in machine tokens (`client_credentials`), which have no user |
 
 The hub also issues **id_tokens** (OIDC, `openid` scope) signed with the same
 key: header `kid` and `typ: "JWT"`, payload `iss` (same), `sub` (same),
 `aud` = `client_id`, `nonce`, `auth_time`, `at_hash`, `exp`, `iat`, plus
-`name`/`email` with the scopes. They carry **no** `scope`/`scopes` claim.
+`name`/`email`/`email_verified` with the scopes. They carry **no** `scope`/`scopes` claim.
 
 JWKS at `GET {issuer}/.well-known/jwks.json`: `{ "keys": [ { kty, n, e, kid, use: "sig", alg: "RS256" }, … ] }`.
 During a rotation it lists two keys (active + previous); tokens signed with
@@ -75,8 +94,8 @@ The hub verifies **its own** tokens, so it must never fetch its JWKS over HTTP
 from itself, and during a rotation it has two public keys. Neither `public_key`
 (exactly one key, no `kid` selection) nor `jwks_url` (always fetches) fits. The
 hub therefore passes its JWKS as the ruby-jwt `jwks` decode option, which
-ruby-jwt prefers over the positional key (`JWT::Decode#set_key`, jwt 2.10.3
-`lib/jwt/decode.rb:61-66`), next to a placeholder `public_key`. It works, it is
+ruby-jwt prefers over the positional key (`JWT::Decode#set_key`; this
+pass-through works on jwt 2.10.3 and 3.5.0), next to a placeholder `public_key`. It works, it is
 spec'd, and it relies on an undocumented pass-through that a future gem or
 ruby-jwt change could silently break. That is TODO T48.
 
@@ -142,6 +161,11 @@ Add `require_typ:` (String, or Array of Strings). When set:
 - the check runs after signature verification, before the replay guard
   (`Verifier#verify` currently discards `_header` from `JWT.decode`; keep it).
 
+0.3.0 silently ignores options it does not know: with `require_typ: "at+jwt"` it
+boots and still accepts the id_token. Refuse unknown options at boot with a
+`ConfigurationError` that names them, so nobody relies on a check that an older
+version or a typo does not run (a behaviour change for the CHANGELOG).
+
 Default: **unset** (no check), because the gem also verifies tokens that
 carry no `typ` (jwt_auth_client's HMAC tokens, many third-party providers).
 But the README must recommend `require_typ: "at+jwt"` for any OAuth 2
@@ -198,11 +222,10 @@ strip one trailing slash (do **not** decode percent-escapes or resolve dot
 segments; the router does not either). Document that skip rules see the
 normalised path. This is a behaviour change worth a CHANGELOG line.
 
-### 6. Stop promising a jwt_auth_client 0.3.0 — small, docs and CI
+### 6. jwt_auth_client: official gem in the specs, no promise of a 0.3.0 — docs, Gemfile, CI
 
-`jwt_auth_client` is parked: 0.2.0 (or a docs-only 0.2.1) is its final
-HMAC-only release, and the asymmetric 0.3.0 this gem's docs announce will not
-ship. If it is ever revived, the planned direction is a `client_credentials`
+`jwt_auth_client` is parked: 0.2.x is its final HMAC-only line, and the asymmetric
+0.3.0 this gem's docs announce will not ship. If it is ever revived, the planned direction is a `client_credentials`
 token fetcher against the hub, which drops `TokenIssuer`/`Issuable` (hub
 `TODO.md` T12, `docs/gems/jwt_auth_client.md`). The HMAC pairing keeps
 working, so nothing breaks today, but several places send users toward that
@@ -226,10 +249,38 @@ working, so nothing breaks today, but several places send users toward that
   jwt_auth_client payload (0.3.0 preview)": keep the test (it proves the `kid`
   and algorithm paths against a real claim shape), drop the "preview" label
   and the "switch the signer to TokenIssuer once 0.3.0 ships" comment.
-- `.github/workflows/ci.yml` checks out `danielefrisanco/jwt_auth_client` at
-  its default branch. Pin the checkout to the released tag (`v0.2.0`, or
-  `v0.2.1` if it is cut) so a later rework of that gem cannot break this
-  gem's CI.
+- **Use the official jwt_auth_client gem in the interop specs.** The pairing stays,
+  but today the `Gemfile` loads a sibling `../jwt_auth_client` folder and
+  `.github/workflows/ci.yml` checks out its default branch from GitHub, so
+  unreleased changes over there can break this gem. Replace both with
+  `gem "jwt_auth_client", "~> 0.2"` from rubygems.org in the development/test group,
+  and remove `JWT_AUTH_CLIENT_PATH`.
+  Tried in a copy with the published 0.2.0 on jwt 2.10.3: 224 examples, 0 failures.
+- The published 0.2.0 requires `jwt ~> 2.8`, so it cannot be installed on the jwt 3
+  leg: `gemfiles/jwt_3.gemfile` has to leave it out and the interop specs skip there,
+  as they do today. Once a release that allows jwt 3 is on rubygems.org (0.2.2 is
+  prepared), drop that exception.
+
+### 7. ruby-jwt 3 as the main line — new (2026-12-24), medium
+
+ruby-jwt 2.x has a known hole without a 2.x fix
+([GHSA-gp6v-qjfx-hrxc](https://github.com/advisories/GHSA-gp6v-qjfx-hrxc), low):
+a token whose `nbf` is not a number skips the not-before check. Fixed in jwt
+3.3.1. The gem allows `jwt >= 2.8`, so what it accepts depends on the host: with
+`nbf: "tomorrow"`, 0.3.0 answers 200 on jwt 2.10.3 and 401 on 3.5.0 (the hub's
+`rack_jwt_verifier_flow_spec.rb` has the case; ruby-jwt refuses to encode such a
+payload, so the token is signed by hand).
+
+- Refuse a non-numeric `nbf`, `exp` or `iat` in the `Verifier` itself, as
+  `invalid_token`, so every supported jwt version behaves the same. Keep the
+  range `>= 2.8, < 4`; recommend jwt >= 3.3.1 in the README.
+- Make `interop_spec.rb` ready for jwt 3. Tried on jwt 3.5.0: one failure, and it is
+  the test, not the verifier. Line 278 (algorithm confusion) builds its forged token
+  with `JWT.encode(…, public_key.to_pem, "HS256")`, which jwt >= 3.3.2 refuses with
+  `EncodeError`. Sign that token by hand (`OpenSSL::HMAC.digest`) and move the example
+  to a spec file that needs no other gem, so the attack is covered on both majors now.
+- One spec uses an HMAC key under 32 bytes; jwt 3.4+ prints a deprecation
+  warning for it and the next major rejects it. Use a longer key.
 
 ## Tests to add (RSpec, in this repo)
 
@@ -256,6 +307,7 @@ Extend `spec/rack_jwt_verifier/verifier_spec.rb`, `middleware_spec.rb` and the
 - `RackJwtVerifier.token(env)` and the Rails mixin (use a bare
   `ActionController::API` subclass in a spec with `action_controller` as a
   development dependency only).
+- Non-numeric `nbf`, `exp` and `iat` → 401 on both jwt majors (change 7).
 - Skip normalisation: `"/health"` skips `//health` and `/health/`; a Regexp
   rule sees the normalised path; a callable still receives the raw env.
 
@@ -266,37 +318,30 @@ Keep the existing `spec/rack_jwt_verifier/interop_spec.rb` green.
 - Version `0.4.0` (new options; one behaviour change in `skip`). Ruby ≥ 3.1,
   `jwt >= 2.8, < 4`, `rack >= 2.2, < 4` unchanged. If jwt 3.x changed the JWKS
   loader signature or `JWT::JWK::Set`, guard it and add it to the CI matrix.
-- CHANGELOG entries for each of the six points; README sections: "In-process
+- CHANGELOG: `[0.4.0]` with an entry for each of the seven points: `require_typ`
+  under "Security", the `skip` normalisation and the refused non-numeric claims
+  under "Changed", `JwtHelper` under "Removed", and upgrade notes 0.3.0 → 0.4.0; README sections: "In-process
   key set", "Token type (`require_typ`)" with the confusion scenario, "MCP /
   protected resource metadata", "Reading the token in your app", "Skip rules",
   and the reworked pairing text from point 6.
-- Rubocop clean, full suite green, `gem build` clean.
+- Rubocop clean, full suite green, `gem build` clean. Bump `version.rb` to
+  0.4.0; I tag and publish it.
 
-## Verifying against the hub before release
+## What the hub does after the release (not part of this session)
 
-```bash
-# in ../SecureSSOHub, temporarily:
-#   Gemfile: gem "rack-jwt-verifier", path: "../rack_jwt_verifier"
-bundle install
-POSTGRES_HOST=localhost bundle exec rspec spec/requests/api spec/integration
-```
-
-`spec/integration/rack_jwt_verifier_flow_spec.rb` runs the gem as shipped
-in a standalone Rack app against real hub tokens (JWKS over WebMock `to_rack`,
-and `public_key` mode). `spec/requests/api/v1/userinfo_spec.rb` covers the
-hub's own mount, including the previous-key rotation case and the "id_token
-presented as bearer" case (which today passes only because the hub's API
-audience differs from the client id, i.e. the T52 scenario is real but not
-triggered there). Both files must stay green with the new gem, with the
-hub's initializer still on the pass-through. Then, as a separate check, edit
-the hub initializer locally to use `jwks: -> { … }` and
-`require_typ: "at+jwt"` and run the same specs; that edit is what the hub's
-version-bump task will commit.
+The hub bumps the gem and runs `spec/integration/rack_jwt_verifier_flow_spec.rb`
+(the gem in a standalone Rack app against real hub tokens, `jwks_url` and
+`public_key` mode) and `spec/requests/api/v1/userinfo_spec.rb` (its own mount, with
+key rotation), first with the `decode_options[:jwks]` pass-through as it is, then
+with `jwks: -> { … }` and `require_typ: "at+jwt"`. So the pass-through must keep
+working in 0.4.0. A `pending` example there turns into a failure as soon as
+`require_typ` works, which is the signal to switch.
 
 ## Definition of done
 
-- The six changes above implemented, spec'd, documented, released as 0.4.0.
-- A short note back to the hub listing: the final option names, whether the
+- The seven changes above implemented, spec'd, documented and
+  committed on a branch as 0.4.0, ready for me to release.
+- End with a short summary for me: the final option names, whether the
   `decode_options[:jwks]` pass-through raises or warns, and anything in the
   hub's token contract you found awkward to verify (that feeds the hub's
   TODO.md).

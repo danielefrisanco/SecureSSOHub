@@ -4,7 +4,7 @@ type: chore
 status: todo
 priority: high
 created: '2026-10-02'
-updated: '2026-10-04'
+updated: '2026-12-24'
 branch: null
 depends_on:
 - TASK-027
@@ -39,4 +39,9 @@ plan:
 - JSON logging + filter spec.
 - Compose files, Caddyfile, .env.example; README runbook.
 - docker build; suite; closing note.
-notes: []
+notes:
+- at: 2026-12-24 09:45
+  text: 'From TASK-038 (2026-12-24): Rails 8.1.4.1 compares the Forwarded and X-Forwarded-For headers
+    and raises IpSpoofAttackError (a 500) when they name different clients. Caddy must therefore drop
+    a client-sent Forwarded header (header_up -Forwarded), or visitors whose network adds one cannot use
+    the hub; include it in the remote_ip spec/check.'

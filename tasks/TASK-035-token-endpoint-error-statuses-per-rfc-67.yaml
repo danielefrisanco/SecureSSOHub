@@ -4,7 +4,7 @@ type: fix
 status: todo
 priority: low
 created: '2026-10-02'
-updated: '2026-10-02'
+updated: '2026-12-24'
 branch: null
 depends_on: []
 context: 'TODO T58. TODO T58 (TASK-024 finding). RFC 6749 §5.2: token-endpoint errors are 400 except `invalid_client`
@@ -30,4 +30,8 @@ plan:
 - Inventory the errors; find Doorkeeper's status mapping.
 - Override in one module; spec table.
 - Suite; closing note.
-notes: []
+notes:
+- at: 2026-12-24 09:45
+  text: 'From TASK-038 (2026-12-24): Doorkeeper 5.9.10 still answers 401; 6.0.0.rc4 answers 400 (ErrorResponse#status
+    maps only invalid_client to 401). Write the override so it can simply be deleted when the hub moves
+    to Doorkeeper 6.'

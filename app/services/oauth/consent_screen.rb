@@ -5,10 +5,11 @@ module OAuth
   # the hub's own and records the answer:
   #
   #   - the view (app/views/doorkeeper/authorizations/new.html.erb) renders in
-  #     the application layout, under the app's CSP. Two directives are
-  #     widened for this controller only: img-src admits any https origin for
-  #     the client's logo, and form-action admits the client's redirect target
-  #     because browsers check it against the redirect that follows Allow/Deny;
+  #     the application layout, under the hub's CSP (ContentPolicy). Two
+  #     directives are widened for this page only: img-src admits any https
+  #     origin for the client's logo, and form-action admits the client's
+  #     redirect target because browsers check it against the redirect that
+  #     follows Allow/Deny;
   #   - `consent` hands the view the hub-level client (OAuth::Clients::Client),
   #     the requested scopes with their catalogue descriptions — marking the
   #     ones not yet consented so a scope escalation stands out — and the
@@ -37,13 +38,21 @@ module OAuth
         permissions.any?(&:new?) && !permissions.all?(&:new?)
       end
 
+      # @return [String] the page's Content-Security-Policy
+      def content_policy
+        ContentPolicy.build("img-src" => "'self' data: https:",
+                            "form-action" => ["'self'", redirect_source].compact.join(" "))
+      end
+
       # CSP source expression matching the (already validated) redirect_uri:
       # an origin, or the bare scheme of a private-use URI.
       #
-      # @return [String]
+      # @return [String, nil] nil for a host with characters no hostname has:
+      #   a URI may contain `;` or `,`, which would end the directive or the policy
       def redirect_source
         uri = URI.parse(request_params.fetch(:redirect_uri))
-        return "#{uri.scheme}:" unless uri.host
+        return "#{uri.scheme}:" if uri.host.blank? # com.example.app:/cb, com.example.app:///cb
+        return unless uri.host.match?(/\A[\w.\-\[\]:]+\z/)
 
         port = uri.port == uri.default_port ? "" : ":#{uri.port}"
         "#{uri.scheme}://#{uri.host}#{port}"
@@ -59,10 +68,6 @@ module OAuth
       # does not include. Clearing the view caches (what Rails does when views
       # change) makes it rebuild the class, `consent` included, on first render.
       ActionView::LookupContext::DetailsKey.clear
-      base.content_security_policy do |policy|
-        policy.img_src :self, :data, :https
-        policy.form_action :self, -> { @consent ? [@consent.redirect_source] : [] }
-      end
     end
 
     private
@@ -75,7 +80,9 @@ module OAuth
           Permission.new(scope: scope, description: OAuth::Scopes.description(scope) || scope,
                          new: granted.exclude?(scope))
         end
-        Consent.new(client: client, permissions: permissions, request_params: consent_request_params)
+        Consent.new(client: client, permissions: permissions, request_params: consent_request_params).tap do |page|
+          request.env["header_guard.content_security_policy"] = page.content_policy
+        end
       end
     end
 

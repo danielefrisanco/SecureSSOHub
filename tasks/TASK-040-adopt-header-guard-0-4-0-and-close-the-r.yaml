@@ -1,0 +1,50 @@
+id: TASK-040
+title: Adopt header_guard 0.4.0 and close the released gem handovers
+type: feat
+status: done
+priority: medium
+created: '2026-12-24'
+updated: '2026-12-24'
+branch: task/040-adopt-header-guard-0-4-0-and-close-the-r
+depends_on: []
+context: 'User (2026-12-24): header_guard 0.4.0 and omniauth_syncer 0.2.1 are released on rubygems.org.
+
+  T46: until 0.4.0 header_guard could not carry a per-request nonce, so the Content-Security-Policy
+
+  stayed with Rails and two middlewares split the work. 0.4.0 has nonces, a per-response override and
+  a
+
+  documented Rails setup (swap for ActionDispatch::ContentSecurityPolicy::Middleware).
+
+  T45: omniauth_syncer is not used by the hub; its row only has to be closed.'
+acceptance_criteria:
+- The hub runs header_guard ~> 0.4 from rubygems.org and header_guard sends the only CSP header; the policy
+  is the same as before on normal pages, with the same nonce on every script
+- The consent page still allows the client's logo and redirect target, and a redirect host with characters
+  that are special in a CSP cannot change the policy (spec)
+- Responses that end before the router (the 401 of /api) carry the security headers, and JSON responses
+  carry no CSP (specs)
+- rspec passes with and without CI=true; rubocop, brakeman and bundler-audit are clean
+- TODO.md rows T45 and T46, docs/gems and CHANGELOG.md record the two releases
+- TODO.md row T12 and docs/gems record that jwt_auth_client 0.2.2 is released
+plan:
+- Bump the gem, move the policy into one place used by the initializer and the consent page.
+- Swap the Rails CSP middleware for header_guard, remove the Rails policy initializer.
+- Specs, then docs, TODO rows and changelog.
+notes:
+- at: 2026-12-24 10:23
+  text: started on task/040-adopt-header-guard-0-4-0-and-close-the-r
+- at: 2026-12-24 10:26
+  text: 'Closing note: header_guard 0.4.0 takes the place of the Rails CSP middleware; policy in lib/middleware/content_policy.rb;
+    the consent page sets its own variant and leaves redirect hosts with characters special in a CSP out
+    of it (Rails refused those itself before). Headers compared before and after on six paths: HTML pages
+    identical, the 401 of /api gains the headers, JSON loses its CSP. rspec 457/0 (4 pending) with and
+    without CI=true, rubocop, brakeman, bundler-audit clean. T12, T45, T46 recorded; new finding in T36:
+    the static error pages carry no security headers. For the user: nothing to configure.'
+- at: 2026-12-24 10:29
+  text: 'REVIEW: PASS — no blocking findings. Taken up afterwards: a redirect_uri with an empty host (com.example.app:///cb)
+    keeps its scheme in form-action, wording of T36, new row T66 (form_post). T44 row: the unreleased
+    omniauth-ssoprovider 0.2.0 was tried against the hub.'
+- at: 2026-12-24 10:29
+  text: done — headers compared before and after; rspec 458/0 (4 pending) with and without CI=true, rubocop,
+    brakeman, bundler-audit clean
