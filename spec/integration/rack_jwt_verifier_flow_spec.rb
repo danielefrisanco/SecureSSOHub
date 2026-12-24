@@ -124,5 +124,23 @@ RSpec.describe "rack-jwt-verifier against the hub", type: :request do
       expect(JSON.parse(reply.body)).to include("sub" => user.sso_id, "scopes" => ["openid"])
       expect(a_request(:get, jwks_url)).not_to have_been_made
     end
+
+    # GHSA-gp6v-qjfx-hrxc: ruby-jwt before 3.3.1 skipped the "not before" check
+    # when `nbf` was not a number, so such a token was valid at once.
+    it "refuses a token whose nbf is not a number" do
+      key = OAuth::SigningKey.for(realm: :default)
+      claims = { iss: "https://hub.test", sub: user.sso_id, aud: hub_api, exp: 10.minutes.from_now.to_i }
+      app = service(public_key: key.public_key)
+
+      valid = JWT.encode(claims.merge(nbf: Time.now.to_i), key.private_key, "RS256", kid: key.kid)
+      expect(call(app, valid).status).to eq(200)
+
+      # ruby-jwt refuses to encode such a payload, so the token is signed by hand.
+      signing_input = [{ alg: "RS256", kid: key.kid }, claims.merge(nbf: "tomorrow")]
+        .map { |part| Base64.urlsafe_encode64(part.to_json, padding: false) }.join(".")
+      signature = Base64.urlsafe_encode64(key.private_key.sign("SHA256", signing_input), padding: false)
+      malformed = "#{signing_input}.#{signature}"
+      expect(call(app, malformed).status).to eq(401)
+    end
   end
 end

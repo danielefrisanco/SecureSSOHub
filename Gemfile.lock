@@ -159,7 +159,7 @@ GEM
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
     json (2.21.2)
-    jwt (2.10.3)
+    jwt (3.5.0)
       base64
     language_server-protocol (3.17.0.6)
     lint_roller (1.1.0)
@@ -411,7 +411,7 @@ DEPENDENCIES
   importmap-rails
   jbuilder
   json (~> 2.21)
-  jwt (~> 2.8)
+  jwt (~> 3.5)
   omniauth-oauth2
   omniauth-ssoprovider (~> 0.1.2)
   pg (~> 1.1)
