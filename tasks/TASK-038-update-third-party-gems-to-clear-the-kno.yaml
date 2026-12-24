@@ -1,7 +1,7 @@
 id: TASK-038
 title: Update third-party gems to clear the known vulnerabilities
 type: chore
-status: review
+status: done
 priority: critical
 created: '2026-12-24'
 updated: '2026-12-24'
@@ -62,3 +62,9 @@ notes:
 - at: 2026-12-24 09:53
   text: 'REVIEW: FAIL — docs/gems/rack-jwt-verifier.md cited jwt 2.10.3 line numbers; also a pending spec
     that hid subprocess crashes and unclear T58 wording. All three fixed.'
+- at: 2026-12-24 09:56
+  text: 'REVIEW: PASS — all five criteria met on 1103ea5; one non-blocking wording point in the rack-jwt-verifier
+    handover, taken into TASK-039'
+- at: 2026-12-24 09:56
+  text: done — 99 advisories to 0, Ruby 3.4.13, json pin gone; rspec 444/0 (2 pending upstream/hub bugs),
+    rubocop, brakeman, bundler-audit clean, docker build checked; new specs fail on the old lock

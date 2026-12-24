@@ -175,3 +175,9 @@ Append-only. Newest entry at the bottom. Written by `/harness:handoff` and `/har
 - User decisions: existing users confirmed; breach-check outage behaviour configurable (warn/block/off), per-role/per-user mode left for the Phase 2 gate. Also on develop: roadmap row T62 (final review of decisions, plain-English + Mermaid docs, in-app explanations, guided steps — design open).
 - Commits 4a6e411, 70a4c89, 14b2ec2. rspec 437/0, rubocop, brakeman clean. Review: PASS.
 - User: before deploying set `SMTP_ADDRESS`, `MAILER_FROM` (+ `SMTP_PORT`/`SMTP_USERNAME`/`SMTP_PASSWORD` as needed) and run db:migrate. Follow-ups for TASK-037: per-role breach-check mode, Devise paranoid mode, optional self-hosted Pwned Passwords mirror.
+
+## 2026-12-24 — TASK-038 done: Update third-party gems to clear the known vulnerabilities
+- bundler-audit 99 → 0 without ignores: Rails 8.1.4.1, Doorkeeper 5.9.10, doorkeeper-openid_connect 2.1.1 (new column `post_logout_redirect_uris`), jwt 3.5, json 3 (2.x pin gone, fixed by Rails), Rack 3.2.9, Puma 7.2.5; Ruby 3.4.13 (CVE-2026-132825, user approved). Three of the holes were reachable in the hub and have specs that fail on the old lock: address spoofing, open redirect on deny, non-numeric `nbf`.
+- Not fixed upstream, now TODO rows: T63 cold-start sign-in (heartcombo/devise#5844), T58 stays (fixed in Doorkeeper 6.0). Found on the way: **T64** `/oauth/applications` of Doorkeeper creates approved clients without an audit event, T65 unused Action Cable. TASK-033 note: Caddy must drop a client-sent `Forwarded` header.
+- Commits 1be62d9, d6b2f73, 31f7951, 46a3cd2, 185ce6b, a36aa74, 83a3159, 1103ea5. rspec 444/0 (2 pending), rubocop, brakeman, docker build clean. Review: PASS (second round).
+- User: on deploy run db:migrate and rebuild the image (Ruby 3.4.13).
