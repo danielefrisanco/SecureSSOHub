@@ -1,7 +1,7 @@
 id: TASK-041
 title: Adopt rack-jwt-verifier 0.4.0 with token type check and in-process keys
 type: fix
-status: in_progress
+status: review
 priority: high
 created: '2026-12-24'
 updated: '2026-12-24'
@@ -31,3 +31,10 @@ plan:
 notes:
 - at: 2026-12-24 10:29
   text: started on task/041-adopt-rack-jwt-verifier-0-4-0-with-token
+- at: 2026-12-24 10:31
+  text: 'Closing note: rack-jwt-verifier 0.4.0; the /api guard uses jwks (callable) and require_typ at+jwt,
+    the placeholder key and the deprecated pass-through are gone. Without a signing key (docker build)
+    a throwaway key keeps the guard mounted, because the gem checks its key set at boot. The new typ spec
+    fails without require_typ (the request then only stops at the revocation check, so the hub was not
+    exposed). rspec 460/0 (3 pending) with and without CI=true, rubocop, brakeman, bundler-audit clean.
+    For the user: services that verify hub tokens should set require_typ.'

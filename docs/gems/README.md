@@ -7,7 +7,7 @@ around, the exact change requested and the tests that prove it.
 
 | Gem | Local repo | Released | Next | Priority | File |
 |---|---|---|---|---|---|
-| rack-jwt-verifier | `../rack_jwt_verifier` | 0.3.0 | 0.4.0 | **high** (T52 is a security fix) | [rack-jwt-verifier.md](rack-jwt-verifier.md) |
+| rack-jwt-verifier | `../rack_jwt_verifier` | 0.4.0 (2026-12-24), used by the hub | none | done (T48, T52) | [rack-jwt-verifier.md](rack-jwt-verifier.md) |
 | omniauth-ssoprovider | `../omniauth-ssoprovider` | 0.1.2 | 0.2.0 | **high** (README example does not boot) | [omniauth-ssoprovider.md](omniauth-ssoprovider.md) |
 | jwt_auth_client | `../jwt_auth_client` | 0.2.2 (2026-12-24) | none, parked (T12) | done | [jwt_auth_client.md](jwt_auth_client.md) |
 | omniauth_syncer | `../omniauth_syncer` | 0.2.1 (2026-12-24) | none | done | [omniauth_syncer.md](omniauth_syncer.md) |
@@ -17,7 +17,6 @@ The gems are independent of each other and of the hub; only the hub depends on t
 So the sessions can run in parallel, one terminal each, and release in any order.
 
 ```bash
-cd ~/applications/rack_jwt_verifier && claude "$(cat ~/applications/SecureSSOHub/docs/gems/rack-jwt-verifier.md)"
 cd ~/applications/omniauth-ssoprovider && claude "$(cat ~/applications/SecureSSOHub/docs/gems/omniauth-ssoprovider.md)"
 ```
 

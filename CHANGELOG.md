@@ -14,6 +14,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Security
 
+- **If your service verifies the hub's tokens with `rack-jwt-verifier`, update it to
+  0.4.0 and set `require_typ: "at+jwt"`.** Without it, a service whose audience is the
+  client id accepts an id_token as an access token. The hub's own API refused those
+  already, and now checks the type as well.
 - API requests refused with 401 now carry the security headers.
 
 ### Fixed

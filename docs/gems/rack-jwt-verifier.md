@@ -1,5 +1,7 @@
 # rack-jwt-verifier — handover prompt (0.3.0 → 0.4.0)
 
+> **Done:** 0.4.0 was released on 2026-12-24. Kept as a record; do not start a session from it.
+
 Paste this whole file into a Claude session opened in the `rack_jwt_verifier`
 repository (`../rack_jwt_verifier`, last commit `963974a`, version 0.3.0).
 Priority: **high** — change 2 (`require_typ`) is a security fix.
