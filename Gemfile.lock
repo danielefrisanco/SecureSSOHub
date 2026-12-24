@@ -141,7 +141,7 @@ GEM
     hashdiff (1.3.0)
     hashie (6.1.0)
       logger
-    header_guard (0.3.1)
+    header_guard (0.4.0)
       rack (>= 2.0, < 4)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
@@ -407,7 +407,7 @@ DEPENDENCIES
   dotenv-rails
   factory_bot_rails
   faker
-  header_guard (~> 0.3)
+  header_guard (~> 0.4)
   importmap-rails
   jbuilder
   jwt (~> 3.5)

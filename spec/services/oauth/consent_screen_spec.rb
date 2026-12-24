@@ -11,4 +11,23 @@ RSpec.describe OAuth::ConsentScreen do
 
     expect(view_class.method_defined?(:consent)).to be(true)
   end
+
+  describe "the page's Content-Security-Policy" do
+    def policy_for(redirect_uri)
+      described_class::Consent.new(request_params: { redirect_uri: redirect_uri }).content_policy
+    end
+
+    it "admits the client's logo and redirect target, and nothing else" do
+      expect(policy_for("https://client.test:8443/cb"))
+        .to eq(ContentPolicy.build("img-src" => "'self' data: https:",
+                                   "form-action" => "'self' https://client.test:8443"))
+    end
+
+    # Valid in a URI, but `;` ends a CSP directive and `,` a whole policy.
+    ["https://a;script-src/cb", "https://a,b.test/cb", "https://a'b.test/cb", "https://*/cb"].each do |uri|
+      it "leaves a host like the one of #{uri} out of the policy" do
+        expect(policy_for(uri)).to eq(ContentPolicy.build("img-src" => "'self' data: https:"))
+      end
+    end
+  end
 end
