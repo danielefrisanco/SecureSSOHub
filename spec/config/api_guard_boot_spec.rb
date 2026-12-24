@@ -14,7 +14,8 @@ RSpec.describe "the /api guard without a signing key" do
     RUBY
 
     expect(status).to be_success, output
-    expect(output).to include("guard=401 Bearer")
+    # The bare challenge is the guard's; the controller behind it would name an error.
+    expect(output).to match(/guard=401 Bearer$/)
     expect(output).not_to match(/deprecat/i)
   end
 end

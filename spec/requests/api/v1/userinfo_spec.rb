@@ -81,13 +81,17 @@ RSpec.describe "GET /api/v1/userinfo", type: :request do
       end
     end
 
-    it "still verifies a token signed by the previous key after a rotation" do
+    it "verifies tokens signed by the previous and by the new key after a rotation" do
       token = token_for
       pems = Rails.configuration.x.oauth.signing_key_pems
       begin
         Rails.configuration.x.oauth.signing_key_pems = [OpenSSL::PKey::RSA.new(2048).to_pem, pems.first]
         OAuth::SigningKey.reset!
         userinfo(token)
+        expect(response).to have_http_status(:ok)
+
+        # A key the guard did not have when it was mounted.
+        userinfo(token_for)
         expect(response).to have_http_status(:ok)
       ensure
         Rails.configuration.x.oauth.signing_key_pems = pems

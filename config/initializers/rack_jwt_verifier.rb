@@ -6,8 +6,9 @@ require "rack_jwt_verifier"
 # tokens. Everything else — Devise pages, /oauth/*, /.well-known/* — is skipped.
 #
 # Key material stays in-process: a hub must never fetch its JWKS from itself.
-# `jwks` is a callable the gem asks on every verification, so a key rotation
-# needs no restart; the active and the previous key are told apart by `kid`.
+# `jwks` is a callable the gem asks on every verification, so the guard always
+# has the keys OAuth::SigningKey has (a rotation is a deploy, see the README);
+# the active and the previous key are told apart by `kid`.
 #
 # Claims: `iss` must be this hub and `aud` the hub API resource
 # (OAuth::Resources.hub_api) — a token minted for a client's own audience or
