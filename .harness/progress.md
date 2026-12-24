@@ -187,3 +187,9 @@ Append-only. Newest entry at the bottom. Written by `/harness:handoff` and `/har
 - Hub specs: `pending` for T44 (mount by name) and T52 (id_token accepted as bearer), which fail once a release fixes them; T56 is no longer blocked (omniauth-oauth2 1.10.2 sends the exact redirect_uri).
 - Commits 29c68dd, 1faae3d, cd53568. rspec 448/0 (4 pending), rubocop, brakeman clean. Review: PASS (second round).
 - User: run the five commands in `docs/gems/README.md`; review branch `jwt-3-support` in jwt_auth_client; merge, tag and publish the gems.
+
+## 2026-12-24 — TASK-040 done: Adopt header_guard 0.4.0 and close the released gem handovers
+- header_guard 0.4.0 replaces the Rails CSP middleware (`middleware.swap`) and uses the nonce Rails generates; the policy lives in `lib/middleware/content_policy.rb`, the consent page sends its own variant. HTML pages: same policy as before; the 401 of `/api` now carries the security headers; JSON has no CSP.
+- jwt_auth_client 0.2.2 and omniauth_syncer 0.2.1 are released; the hub uses neither (T12, T45). New rows/notes: T66 (`form_post` probably blocked by the CSP), T36 (static error pages without header_guard headers).
+- Commits a12a525, 75cb08f and the empty-host fix. rspec 458/0 (4 pending) with and without CI=true. Review: PASS.
+- User: push develop.
