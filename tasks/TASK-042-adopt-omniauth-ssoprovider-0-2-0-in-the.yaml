@@ -1,7 +1,7 @@
 id: TASK-042
 title: Adopt omniauth-ssoprovider 0.2.0 in the end-to-end login specs
 type: test
-status: in_progress
+status: review
 priority: medium
 created: '2026-12-24'
 updated: '2026-12-24'
@@ -31,3 +31,10 @@ plan:
 notes:
 - at: 2026-12-24 10:45
   text: started on task/042-adopt-omniauth-ssoprovider-0-2-0-in-the
+- at: 2026-12-24 10:46
+  text: 'Closing note: omniauth-ssoprovider 0.2.0 from rubygems.org, mounted by name with its defaults;
+    the direct omniauth-oauth2 entry and all 0.1.2 workarounds are gone, the T44 example is no longer
+    pending. The gem is used in development and test only. rspec 462/0 (2 pending: T63 upstream, T64)
+    with and without CI=true, rubocop, brakeman, bundler-audit clean. For the user: client apps should
+    move to 0.2.0; the gemspec fixes (MFA flag, issue link) were merged after 0.2.0 was published and
+    come with its next version; the tag v0.2.2 of omniauth_syncer is not on GitHub.'

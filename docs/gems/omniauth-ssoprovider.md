@@ -1,5 +1,7 @@
 # omniauth-ssoprovider — handover prompt (0.1.2 → 0.2.0)
 
+> **Done:** 0.2.0 was released on 2026-12-24. Kept as a record; do not start a session from it.
+
 Paste this whole file into a Claude session opened in the
 `omniauth-ssoprovider` repository (`../omniauth-ssoprovider`, last commit
 `3c25193`, version 0.1.2).

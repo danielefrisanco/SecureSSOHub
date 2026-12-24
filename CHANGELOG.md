@@ -12,6 +12,10 @@ All notable changes to this project are documented in this file. The format foll
   headers come from one place. The policy on the hub's pages is unchanged; JSON
   answers no longer carry one.
 
+- Tested end to end with `omniauth-ssoprovider` 0.2.0. **Client apps should update to
+  it:** besides the client id it only needs the hub's address, it checks the id_token, and
+  it no longer allows `omniauth` and `oauth2` versions with known holes.
+
 ### Security
 
 - **If your service verifies the hub's tokens with `rack-jwt-verifier`, update it to
