@@ -181,3 +181,9 @@ Append-only. Newest entry at the bottom. Written by `/harness:handoff` and `/har
 - Not fixed upstream, now TODO rows: T63 cold-start sign-in (heartcombo/devise#5844), T58 stays (fixed in Doorkeeper 6.0). Found on the way: **T64** `/oauth/applications` of Doorkeeper creates approved clients without an audit event, T65 unused Action Cable. TASK-033 note: Caddy must drop a client-sent `Forwarded` header.
 - Commits 1be62d9, d6b2f73, 31f7951, 46a3cd2, 185ce6b, a36aa74, 83a3159, 1103ea5. rspec 444/0 (2 pending), rubocop, brakeman, docker build clean. Review: PASS (second round).
 - User: on deploy run db:migrate and rebuild the image (Ruby 3.4.13).
+
+## 2026-12-24 — TASK-039 done: Refresh the handover prompts for the own gems
+- Five self-contained handovers in `docs/gems/` (rack-jwt-verifier 0.4.0, omniauth-ssoprovider 0.2.0, jwt_auth_client 0.2.2, omniauth_syncer 0.2.1, header_guard 0.4.0), each with tests, changelog and version bump; README has one start command per repository. User decision: gems are independent, the hub depends on them, and where one gem tests against another it uses the official rubygems.org release.
+- Hub specs: `pending` for T44 (mount by name) and T52 (id_token accepted as bearer), which fail once a release fixes them; T56 is no longer blocked (omniauth-oauth2 1.10.2 sends the exact redirect_uri).
+- Commits 29c68dd, 1faae3d, cd53568. rspec 448/0 (4 pending), rubocop, brakeman clean. Review: PASS (second round).
+- User: run the five commands in `docs/gems/README.md`; review branch `jwt-3-support` in jwt_auth_client; merge, tag and publish the gems.

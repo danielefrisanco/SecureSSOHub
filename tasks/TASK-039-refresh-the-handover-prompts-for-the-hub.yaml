@@ -1,7 +1,7 @@
 id: TASK-039
 title: Refresh the handover prompts for the hub's own gems
 type: docs
-status: review
+status: done
 priority: high
 created: '2026-12-24'
 updated: '2026-12-24'
@@ -60,3 +60,9 @@ notes:
   text: 'For the user: run the five commands in docs/gems/README.md, one session per gem repository; review
     the uncommitted branch jwt-3-support in jwt_auth_client; then merge, tag and publish each gem. Afterwards
     bump the gem in the hub.'
+- at: 2026-12-24 10:05
+  text: 'REVIEW: PASS — all five criteria met on cd53568; the minor wording point in the Phase 2 intro
+    of TODO.md is fixed'
+- at: 2026-12-24 10:05
+  text: done — handovers checked by the reviewer against the gem HEADs and the hub code; rspec 448/0 (4
+    pending), rubocop, brakeman, bundler-audit clean
