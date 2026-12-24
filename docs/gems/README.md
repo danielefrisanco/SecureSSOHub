@@ -9,19 +9,16 @@ around, the exact change requested and the tests that prove it.
 |---|---|---|---|---|---|
 | rack-jwt-verifier | `../rack_jwt_verifier` | 0.3.0 | 0.4.0 | **high** (T52 is a security fix) | [rack-jwt-verifier.md](rack-jwt-verifier.md) |
 | omniauth-ssoprovider | `../omniauth-ssoprovider` | 0.1.2 | 0.2.0 | **high** (README example does not boot) | [omniauth-ssoprovider.md](omniauth-ssoprovider.md) |
-| jwt_auth_client | `../jwt_auth_client` | 0.2.0 (0.2.1 tagged, not published) | 0.2.2, prepared on branch `jwt-3-support` | medium (blocks jwt 3), then parked (T12) | [jwt_auth_client.md](jwt_auth_client.md) |
-| omniauth_syncer | `../omniauth_syncer` | 0.2.0 | 0.2.1 (docs, fixtures) | low | [omniauth_syncer.md](omniauth_syncer.md) |
-| header_guard | `../headerguard` | 0.3.1 | 0.4.0 | low | [header_guard.md](header_guard.md) |
+| jwt_auth_client | `../jwt_auth_client` | 0.2.2 (2026-12-24) | none, parked (T12) | done | [jwt_auth_client.md](jwt_auth_client.md) |
+| omniauth_syncer | `../omniauth_syncer` | 0.2.1 (2026-12-24) | none | done | [omniauth_syncer.md](omniauth_syncer.md) |
+| header_guard | `../headerguard` | 0.4.0 (2026-12-24), used by the hub | none | done (T46) | [header_guard.md](header_guard.md) |
 
 The gems are independent of each other and of the hub; only the hub depends on them.
 So the sessions can run in parallel, one terminal each, and release in any order.
 
 ```bash
-cd ~/applications/jwt_auth_client && claude "$(cat ~/applications/SecureSSOHub/docs/gems/jwt_auth_client.md)"
 cd ~/applications/rack_jwt_verifier && claude "$(cat ~/applications/SecureSSOHub/docs/gems/rack-jwt-verifier.md)"
 cd ~/applications/omniauth-ssoprovider && claude "$(cat ~/applications/SecureSSOHub/docs/gems/omniauth-ssoprovider.md)"
-cd ~/applications/omniauth_syncer && claude "$(cat ~/applications/SecureSSOHub/docs/gems/omniauth_syncer.md)"
-cd ~/applications/headerguard && claude "$(cat ~/applications/SecureSSOHub/docs/gems/header_guard.md)"
 ```
 
 Sources of truth on the hub side (state of `develop` after TASK-038, 2026-12-24):

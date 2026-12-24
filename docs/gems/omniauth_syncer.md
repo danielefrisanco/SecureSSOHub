@@ -1,5 +1,7 @@
 # omniauth_syncer — handover prompt (0.2.0 → 0.2.1)
 
+> **Done:** 0.2.1 was released on 2026-12-24. Kept as a record; do not start a session from it.
+
 Paste this whole file into a Claude session opened in the `omniauth_syncer`
 repository (`../omniauth_syncer`, last commit `1c7e33b`, version 0.2.0).
 Priority: low. This is what remains of TODO T45 on the hub side.

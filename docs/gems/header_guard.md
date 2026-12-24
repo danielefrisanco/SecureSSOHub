@@ -1,5 +1,7 @@
 # header_guard — handover prompt (0.3.1 → 0.4.0)
 
+> **Done:** 0.4.0 was released on 2026-12-24. Kept as a record; do not start a session from it.
+
 Paste this whole file into a Claude session opened in the `headerguard`
 repository (`../headerguard`, last commit `4513be8`, version 0.3.1).
 Priority: low. The hub works without this change; the value is consolidating

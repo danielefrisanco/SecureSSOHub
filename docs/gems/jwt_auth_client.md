@@ -1,5 +1,7 @@
 # jwt_auth_client — handover prompt (0.2.1 → 0.2.2, then parked)
 
+> **Done:** 0.2.2 was released on 2026-12-24. Kept as a record; do not start a session from it.
+
 Paste this whole file into a Claude session opened in the `jwt_auth_client`
 repository (`../jwt_auth_client`, last commit `85b34f0`, version 0.2.1, branch
 `jwt-3-support` with uncommitted changes).

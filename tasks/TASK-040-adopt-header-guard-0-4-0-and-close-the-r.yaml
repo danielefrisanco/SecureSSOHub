@@ -1,7 +1,7 @@
 id: TASK-040
 title: Adopt header_guard 0.4.0 and close the released gem handovers
 type: feat
-status: in_progress
+status: review
 priority: medium
 created: '2026-12-24'
 updated: '2026-12-24'
@@ -34,3 +34,10 @@ plan:
 notes:
 - at: 2026-12-24 10:23
   text: started on task/040-adopt-header-guard-0-4-0-and-close-the-r
+- at: 2026-12-24 10:26
+  text: 'Closing note: header_guard 0.4.0 takes the place of the Rails CSP middleware; policy in lib/middleware/content_policy.rb;
+    the consent page sets its own variant and leaves redirect hosts with characters special in a CSP out
+    of it (Rails refused those itself before). Headers compared before and after on six paths: HTML pages
+    identical, the 401 of /api gains the headers, JSON loses its CSP. rspec 457/0 (4 pending) with and
+    without CI=true, rubocop, brakeman, bundler-audit clean. T12, T45, T46 recorded; new finding in T36:
+    the static error pages carry no security headers. For the user: nothing to configure.'

@@ -6,6 +6,20 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- `header_guard` 0.4.0 now sends the Content Security Policy too, so all security
+  headers come from one place. The policy on the hub's pages is unchanged; JSON
+  answers no longer carry one.
+
+### Security
+
+- API requests refused with 401 now carry the security headers.
+
+### Fixed
+
+- The test suite passes on CI again.
+
 ## [0.1.0] - 2026-12-24
 First version: a working OAuth 2.1 / OpenID Connect hub. It is not ready for
 production yet; what is missing is listed in `TODO.md`.
