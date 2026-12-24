@@ -23,6 +23,12 @@ RSpec.describe OAuth::ConsentScreen do
                                    "form-action" => "'self' https://client.test:8443"))
     end
 
+    it "admits a private-use scheme, with or without an empty host" do
+      %w[com.example.app:/cb com.example.app:///cb].each do |uri|
+        expect(policy_for(uri)).to include("; form-action 'self' com.example.app:; ")
+      end
+    end
+
     # Valid in a URI, but `;` ends a CSP directive and `,` a whole policy.
     ["https://a;script-src/cb", "https://a,b.test/cb", "https://a'b.test/cb", "https://*/cb"].each do |uri|
       it "leaves a host like the one of #{uri} out of the policy" do

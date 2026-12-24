@@ -51,7 +51,7 @@ module OAuth
       #   a URI may contain `;` or `,`, which would end the directive or the policy
       def redirect_source
         uri = URI.parse(request_params.fetch(:redirect_uri))
-        return "#{uri.scheme}:" unless uri.host
+        return "#{uri.scheme}:" if uri.host.blank? # com.example.app:/cb, com.example.app:///cb
         return unless uri.host.match?(/\A[\w.\-\[\]:]+\z/)
 
         port = uri.port == uri.default_port ? "" : ":#{uri.port}"
