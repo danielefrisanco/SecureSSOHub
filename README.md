@@ -10,7 +10,7 @@ current-state audit is in [`docs/AUDIT.md`](docs/AUDIT.md) and the backlog in [`
 
 | Concern | Implementation |
 |---|---|
-| Framework | Rails 8.1, Ruby 3.4.10, PostgreSQL 17 |
+| Framework | Rails 8.1, Ruby 3.4.13, PostgreSQL 17 |
 | User accounts | [Devise](https://github.com/heartcombo/devise) |
 | Identity | each user has a stable `sso_id` (UUID) used as the token subject, decoupled from the email |
 | Authorization server | [Doorkeeper](https://github.com/doorkeeper-gem/doorkeeper) + doorkeeper-openid_connect behind `app/services/oauth`; RS256 access tokens via doorkeeper-jwt (`OAuth::TokenPayload`) |
