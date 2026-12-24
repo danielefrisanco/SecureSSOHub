@@ -1,0 +1,33 @@
+id: TASK-041
+title: Adopt rack-jwt-verifier 0.4.0 with token type check and in-process keys
+type: fix
+status: in_progress
+priority: high
+created: '2026-12-24'
+updated: '2026-12-24'
+branch: task/041-adopt-rack-jwt-verifier-0-4-0-with-token
+depends_on: []
+context: 'User (2026-12-24): rack-jwt-verifier 0.4.0 is published on rubygems.org. It has require_typ
+  (T52: an
+
+  id_token was accepted as an access token), jwks: for an in-process key set (T48: the hub used an
+
+  undocumented pass-through next to a placeholder public_key, deprecated in 0.4.0) and resource_metadata
+
+  plus a token helper (gem side of T40). Unknown options are now refused at boot.'
+acceptance_criteria:
+- The hub runs rack-jwt-verifier ~> 0.4 from rubygems.org; its /api guard uses jwks and require_typ "at+jwt",
+  without the placeholder key and without a deprecation warning at boot
+- A token signed by the hub with the right issuer and audience but another typ is refused by /api with
+  401 (spec); the pending T52 example passes and is no longer pending
+- Key rotation still works without a restart, and the image still builds without a signing key (production
+  boot specs, docker build)
+- rspec passes with and without CI=true; rubocop, brakeman and bundler-audit are clean
+- TODO.md rows T40, T48 and T52, docs/ARCHITECTURE.md, docs/gems and CHANGELOG.md agree with the code
+plan:
+- Bump the gem, switch the initializer to jwks and require_typ.
+- Specs - typ check on the hub API, T52 example, boot without a key.
+- Docs, TODO rows, changelog; docker build.
+notes:
+- at: 2026-12-24 10:29
+  text: started on task/041-adopt-rack-jwt-verifier-0-4-0-with-token
