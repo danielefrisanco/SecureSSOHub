@@ -71,7 +71,9 @@ RSpec.describe "Third-party gem regressions", type: :request do
         raise ActiveRecord::Rollback
       end
     RUBY
-    output, = Open3.capture2e({ "RAILS_ENV" => "test", "PASSWORD_BREACH_CHECK" => "off" },
+    # Without CI: config/environments/test.rb eager loads there, which loads the
+    # routes at boot and hides the bug.
+    output, = Open3.capture2e({ "RAILS_ENV" => "test", "PASSWORD_BREACH_CHECK" => "off", "CI" => nil },
                               "bin/rails", "runner", script, chdir: Rails.root.to_s)
     expect(output).to match(/status=\d+/) # a crash of the subprocess is a failure, not the pending bug
 
