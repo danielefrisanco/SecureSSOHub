@@ -75,8 +75,8 @@ The hub verifies **its own** tokens, so it must never fetch its JWKS over HTTP
 from itself, and during a rotation it has two public keys. Neither `public_key`
 (exactly one key, no `kid` selection) nor `jwks_url` (always fetches) fits. The
 hub therefore passes its JWKS as the ruby-jwt `jwks` decode option, which
-ruby-jwt prefers over the positional key (`JWT::Decode#set_key`, jwt 2.10.3
-`lib/jwt/decode.rb:61-66`), next to a placeholder `public_key`. It works, it is
+ruby-jwt prefers over the positional key (`JWT::Decode#set_key`; the hub's specs
+pass on jwt 2.10.3 and 3.5.0), next to a placeholder `public_key`. It works, it is
 spec'd, and it relies on an undocumented pass-through that a future gem or
 ruby-jwt change could silently break. That is TODO T48.
 

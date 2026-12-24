@@ -59,3 +59,6 @@ notes:
     event, pending spec in oauth_smoke_spec) and T65 (unused Action Cable). Caddy must drop a client-sent
     Forwarded header: noted on TASK-033. User: run db:migrate on deploy (post_logout_redirect_uris) and
     rebuild the image (Ruby 3.4.13).'
+- at: 2026-12-24 09:53
+  text: 'REVIEW: FAIL — docs/gems/rack-jwt-verifier.md cited jwt 2.10.3 line numbers; also a pending spec
+    that hid subprocess crashes and unclear T58 wording. All three fixed.'

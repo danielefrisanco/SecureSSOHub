@@ -61,8 +61,6 @@ RSpec.describe "Third-party gem regressions", type: :request do
   # development and test, after Warden has copied its configuration, so the
   # first sign-in of a fresh process finds no user scope and answers 422.
   it "signs in on the first request of a fresh process" do
-    pending "heartcombo/devise#5844 (TODO.md T63)"
-
     script = <<~RUBY
       ActiveRecord::Base.transaction do
         login = { email: "cold-start@example.test", password: "correct horse battery staple" }
@@ -75,6 +73,9 @@ RSpec.describe "Third-party gem regressions", type: :request do
     RUBY
     output, = Open3.capture2e({ "RAILS_ENV" => "test", "PASSWORD_BREACH_CHECK" => "off" },
                               "bin/rails", "runner", script, chdir: Rails.root.to_s)
-    expect(output).to match(/status=\d+/).and include("status=303")
+    expect(output).to match(/status=\d+/) # a crash of the subprocess is a failure, not the pending bug
+
+    pending "heartcombo/devise#5844 (TODO.md T63)"
+    expect(output).to include("status=303")
   end
 end
