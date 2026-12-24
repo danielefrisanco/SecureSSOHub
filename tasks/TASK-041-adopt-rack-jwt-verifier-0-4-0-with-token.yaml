@@ -1,7 +1,7 @@
 id: TASK-041
 title: Adopt rack-jwt-verifier 0.4.0 with token type check and in-process keys
 type: fix
-status: review
+status: done
 priority: high
 created: '2026-12-24'
 updated: '2026-12-24'
@@ -38,3 +38,11 @@ notes:
     fails without require_typ (the request then only stops at the revocation check, so the hub was not
     exposed). rspec 460/0 (3 pending) with and without CI=true, rubocop, brakeman, bundler-audit clean.
     For the user: services that verify hub tokens should set require_typ.'
+- at: 2026-12-24 10:34
+  text: 'REVIEW: PASS — no bug in shipped code. Taken up afterwards: the keyless boot spec now accepts
+    only the challenge of the guard itself, the rotation spec also covers a key added after the guard
+    was mounted, and the rotation comment is corrected. Docker build checked: header_guard 0.4.0 and rack-jwt-verifier
+    0.4.0 in the image.'
+- at: 2026-12-24 10:34
+  text: done — rspec 460/0 (3 pending) with and without CI=true, rubocop, brakeman, bundler-audit clean,
+    docker build without a signing key

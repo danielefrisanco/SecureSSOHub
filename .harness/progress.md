@@ -193,3 +193,9 @@ Append-only. Newest entry at the bottom. Written by `/harness:handoff` and `/har
 - jwt_auth_client 0.2.2 and omniauth_syncer 0.2.1 are released; the hub uses neither (T12, T45). New rows/notes: T66 (`form_post` probably blocked by the CSP), T36 (static error pages without header_guard headers).
 - Commits a12a525, 75cb08f and the empty-host fix. rspec 458/0 (4 pending) with and without CI=true. Review: PASS.
 - User: push develop.
+
+## 2026-12-24 — TASK-041 done: Adopt rack-jwt-verifier 0.4.0 with token type check and in-process keys
+- The `/api` guard requires `typ: at+jwt` and gets the keys of the hub through the supported `jwks:` option; placeholder key and pass-through are gone. Without a signing key (docker build) a throwaway key keeps the guard mounted. The hub was not exposed to T52 (audience and revocation checks), other services can be: they should set `require_typ`.
+- T48 and T52 closed, gem side of T40 released. Only omniauth-ssoprovider 0.2.0 (T44) is still to be published; tried against the hub, login works.
+- Commits f4ef712, c7c7e0c and the test follow-up. rspec 460/0 (3 pending) with and without CI=true, docker build. Review: PASS.
+- User: push develop; publish omniauth-ssoprovider 0.2.0, then bump it in the hub.
