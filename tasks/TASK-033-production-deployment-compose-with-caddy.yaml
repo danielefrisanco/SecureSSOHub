@@ -1,7 +1,7 @@
 id: TASK-033
 title: Production deployment — compose with Caddy, readiness check, JSON logs, trusted proxies
 type: chore
-status: in_progress
+status: review
 priority: high
 created: '2026-10-02'
 updated: '2026-12-26'
@@ -48,3 +48,7 @@ notes:
 - at: 2026-12-26 12:23
   text: 'started on task/033-production-deployment-compose-with-caddy. User (2026-12-26): configurable,
     modular, industry-standard quality, tested and documented.'
+- at: 2026-12-26 15:36
+  text: 'REVIEW: FAIL — README backup writes the database dump into the Docker build context (not in .dockerignore/.gitignore);
+    a malformed JSON body can put a password in the log at debug level. Specs 515/0 (also CI=true), lint,
+    brakeman, bundler-audit and deploy/smoke-test.sh pass.'
