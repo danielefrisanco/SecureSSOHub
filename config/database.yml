@@ -19,8 +19,8 @@ default: &default
   # https://guides.rubyonrails.org/configuring.html#database-pooling
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   host: <%= ENV.fetch("POSTGRES_HOST") { "db" } %> # Docker service name; override for a local Postgres
-  username: postgres # CHANGE 2: Set explicit username inside the container environment
-  password: <%= ENV['POSTGRES_PASSWORD'] || 'development_password' %> # CHANGE 3: Use an environment variable for the password
+  username: postgres
+  password: <%= ENV["POSTGRES_PASSWORD"].to_json %> # from .env (see .env.example); to_json quotes it for YAML
 
 development:
   <<: *default
@@ -82,8 +82,12 @@ test:
 # Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
 # for a full overview on how database connection configuration can be specified.
 #
+# The hub connects as a role of its own that does not own the tables; only
+# migrations use the owner's (docker-compose.prod.yml, AppDatabaseRole).
 production:
   <<: *default
-  database: secure_sso_hub_production
-  username: secure_sso_hub
-  password: <%= ENV["SECURE_SSO_HUB_DATABASE_PASSWORD"] %>
+  port: <%= ENV.fetch("POSTGRES_PORT", 5432) %>
+  database: <%= ENV.fetch("SECURE_SSO_HUB_DATABASE", "secure_sso_hub_production").to_json %>
+  username: <%= ENV.fetch("SECURE_SSO_HUB_DATABASE_USER", "secure_sso_hub").to_json %>
+  password: <%= ENV["SECURE_SSO_HUB_DATABASE_PASSWORD"].to_json %>
+  connect_timeout: 5 # seconds; without it a dead host holds every request for minutes
