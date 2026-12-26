@@ -48,15 +48,22 @@ RSpec.describe "Deployment files" do
   end
 
   # A setting the code reads but compose does not pass on would silently do nothing.
+  # Any quoted NAME_LIKE_THIS counts: some are read through a helper, not from ENV itself.
   it "passes on every setting the app reads" do
-    read = Rails.root.glob("{app,config,lib}/**/*.{rb,yml}").flat_map do |path|
-      path.readlines.grep_v(/^\s*#/).join.scan(/ENV(?:\.fetch\(|\[)"([A-Z0-9_]+)"/).flatten
-    end
+    files = Rails.root.glob("{app,config,lib}/**/*.{rb,rake,yml}")
+    code = files.flat_map { |path| path.readlines.grep_v(/^\s*#/) }.join
+    read = code.scan(/["']([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)["']|ENV(?:\.fetch\(|\[)["']([A-Z0-9]+)["']/).flatten.compact
     not_for_operators = %w[BUNDLE_GEMFILE CI PIDFILE PORT RAILS_ENV SECRET_KEY_BASE_DUMMY POSTGRES_PASSWORD
                            APP_DATABASE_ROLE APP_DATABASE_PASSWORD]
-    named_in_code = %w[OAUTH_TOKEN_RATE_LIMIT SIGN_IN_RATE_LIMIT] # read through rate_limit_setting
+    of_a_request = %w[CONTENT_LENGTH PATH_INFO REQUEST_METHOD SCRIPT_NAME]
 
-    expect((read + named_in_code).uniq - not_for_operators - hub_settings).to be_empty
+    expect(read).to include("SIGN_IN_RATE_LIMIT", "LOG_FORMAT", "PORT")
+    expect(read.uniq - not_for_operators - of_a_request - hub_settings).to be_empty
+  end
+
+  it "keeps database backups out of the image and the repository" do
+    expect(Rails.root.join(".dockerignore").readlines(chomp: true)).to include("**/*.dump")
+    expect(Rails.root.join(".gitignore").readlines(chomp: true)).to include("*.dump")
   end
 
   it "offers every setting in the env template" do

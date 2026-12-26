@@ -11,6 +11,9 @@
 !/.env*.erb
 /deploy/*.env
 
+# Ignore database backups.
+**/*.dump
+
 # Ignore all default key files.
 /config/master.key
 /config/credentials/*.key

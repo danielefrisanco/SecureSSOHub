@@ -23,6 +23,7 @@ failures=0
 address=$(ip -4 route get 192.0.2.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
 address6=$(ip -6 addr show scope global | sed -n 's/.*inet6 \([^/]*\).*/\1/p' | head -n 1)
 
+smtp_password=smtp-$(openssl rand -hex 16)
 cat >"$settings" <<EOF
 HUB_HOST=localhost
 HUB_TLS=internal
@@ -36,6 +37,8 @@ OIDC_SIGNING_KEY=$(openssl genrsa 2048 2>/dev/null | base64 | tr -d '\n')
 POSTGRES_PASSWORD=owner-$(openssl rand -hex 16)
 SECURE_SSO_HUB_DATABASE_PASSWORD=role-$(openssl rand -hex 16)
 SMTP_ADDRESS=smtp.invalid
+SMTP_USERNAME=smoke
+SMTP_PASSWORD=$smtp_password
 MAILER_FROM=no-reply@hub.invalid
 EOF
 
@@ -107,6 +110,8 @@ for statement in "UPDATE audit_events SET event = 'x'" "DELETE FROM audit_events
 done
 no_owner_password() { ! compose exec -T web printenv | grep -q "owner-"; }
 check "web does not know the owner's password" no_owner_password
+passes_on() { [ "$(compose exec -T web printenv SMTP_PASSWORD)" = "$smtp_password" ]; }
+check "an optional setting in the env file reaches the hub" passes_on
 check "a second deploy migrates again without trouble" compose run --rm migrate
 
 # --- The first administrator, as in the README ---------------------------------
@@ -132,6 +137,10 @@ get -o /dev/null -H "Authorization: Bearer $canary" "$hub/api/v1/userinfo"
 get -o /dev/null "$hub/users/confirmation?confirmation_token=$canary"
 get -o /dev/null -d "grant_type=authorization_code&code=$canary&code_verifier=$canary&client_id=x&client_secret=$canary" \
   "$hub/oauth/token"
+# Malformed on purpose: the errors about these quote what was sent.
+get -o /dev/null --data-raw "user[password]=$canary%zz" "$hub/users/sign_in"
+get -o /dev/null --data-raw "user[password]=$canary%E9" "$hub/users/sign_in"
+get -o /dev/null -H 'Content-Type: application/json' --data-raw "{\"password\": $canary}" "$hub/users/sign_in"
 json_logs() {
   docker logs "$(compose ps -q web)" 2>/dev/null >"$work/web.log"
   python3 - "$work/web.log" <<'PY'
@@ -142,6 +151,7 @@ token = requests[("POST", "/oauth/token", 400)]
 assert token["request_id"] and token["ip"] and token["duration_ms"] > 0, token
 assert ("GET", "/api/v1/userinfo", 401) in requests, list(requests)
 assert requests[("POST", "/users/sign_in", 303)]["sub"], "the signed-in user is not named"
+assert requests[("POST", "/users/sign_in", 400)]["error"], "the reason for a refusal is not named"
 assert not any(path == "/ready" for _, path, _ in requests), "healthy checks are logged"
 PY
 }
@@ -158,7 +168,7 @@ check "and it recovers by itself" eventually answers /ready 200 '"status":"ready
 compose stop --timeout 5 web >/dev/null 2>&1
 get -o /dev/null "$hub/users/password/edit?reset_password_token=$canary"
 check "Caddy logs the failed request" sh -c "docker logs $(compose ps -q caddy) 2>&1 | grep -q 'users/password/edit'"
-no_leak() { ! compose logs --no-color 2>&1 | grep -e "$canary" -e "$password" -e admin@hub.invalid; }
+no_leak() { ! compose logs --no-color 2>&1 | grep -e "$canary" -e "$password" -e "$smtp_password" -e admin@hub.invalid; }
 check "no token, code, password or email address is in any log" no_leak
 
 [ "$failures" = 0 ] || { echo "$failures check(s) failed"; compose logs --tail 40; exit 1; }

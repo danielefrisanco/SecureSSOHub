@@ -255,12 +255,14 @@ a missing setting is named before anything starts.
 | Rotate the owner's database password | `bin/production exec db psql -U postgres -c '\password'`, then change `POSTGRES_PASSWORD` to match |
 | Stop, keeping all data | `bin/production down` (with `-v` it **deletes** the database) |
 
-**Back up** the database every day and copy the file to another machine. Keep a copy of `deploy/production.env`
+**Back up** the database every day and copy the file to another machine. It holds every email address and
+password hash, so keep it outside this directory and readable by you alone. Keep a copy of `deploy/production.env`
 as well, apart from the backups: without its keys a restored hub signs everyone out and its tokens stop
 verifying.
 
 ```bash
-bin/production exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > hub-$(date +%F).dump
+mkdir -p ~/hub-backups && chmod 700 ~/hub-backups
+bin/production exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > ~/hub-backups/hub-$(date +%F).dump
 ```
 
 **Restore**, on the same host or a new one with the same `deploy/production.env`. This replaces whatever is in
@@ -270,7 +272,8 @@ the database; the last command migrates it if needed and gives the hub's role it
 bin/production stop web caddy
 bin/production up -d db
 bin/production exec -T db sh -c \
-  'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-privileges' < hub-2026-12-26.dump
+  'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner --no-privileges' \
+  < ~/hub-backups/hub-2026-12-26.dump
 bin/production up -d
 ```
 
@@ -323,13 +326,18 @@ In production the hub writes one JSON object per line to stdout, one line per re
 - `request_id` is on every line written during the request, and in the audit log, so the two can be matched.
 - `client_id` is there when the request names an approved client or carries its token; `sub` when the user is
   known (signed in, or the token's). They say who the request was *for*, even if it was refused.
-- Tokens, codes, passwords, email addresses and query strings are never logged, at any level. Anything a library
-  might let slip is masked as `[FILTERED]` by the names in `config/initializers/filter_parameter_logging.rb`.
+- The hub logs no token, code, password, email address or query string, at any level. As a second line of defence,
+  what a library puts into a message is masked as `[FILTERED]` where it can be recognised: values named in
+  `config/initializers/filter_parameter_logging.rb`, JWTs, Authorization headers and email addresses.
+- `error` is the class of the exception that ended the request. If it ends in a 5xx, the exception has an entry of
+  its own with message and backtrace. After a 4xx the class is all there is: the message would quote the request,
+  for example a password with a stray `%` in it.
 - A request that ends in a 5xx has level `error`. Healthy checks of `/up` and `/ready`, static files and
   oversized registrations (413) are not logged.
 
 `LOG_FORMAT=text` switches to Rails' own format, which is easier on the eye and prints request parameters
-(sensitive ones filtered). Use it to look at a problem, not for good.
+(sensitive ones filtered, but a malformed request may be quoted as it is). Use it to look at a problem, not for
+good.
 
 ## Task workflow
 

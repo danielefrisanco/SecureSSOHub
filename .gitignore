@@ -13,6 +13,9 @@
 !/.env*.erb
 /deploy/*.env
 
+# Ignore database backups.
+*.dump
+
 # Ignore all logfiles and tempfiles.
 /log/*
 /tmp/*
