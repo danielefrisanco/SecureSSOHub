@@ -31,6 +31,14 @@ threads threads_count, threads_count
 # Specifies the `port` that Puma will listen on to receive requests; default is 3000.
 port ENV.fetch("PORT", 3000)
 
+# Puma's own lines (start, stop, workers) in the hub's log format.
+require_relative "../lib/logging/log_format"
+if LogFormat.json?
+  require_relative "../lib/logging/json_log_formatter"
+  formatter = JsonLogFormatter.new
+  log_formatter { |line| formatter.call("INFO", Time.now.utc, nil, line).chomp }
+end
+
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 

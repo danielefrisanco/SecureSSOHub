@@ -172,12 +172,18 @@ Rails.application.config.to_prepare do
   Doorkeeper::AuthorizationsController.prepend(OAuth::ConsentScreen)
   Doorkeeper::TokensController.prepend(OAuth::RevocationRules)
   Doorkeeper::TokensController.prepend(OAuth::TokenEndpointLimits)
+  # After the limits: its callback goes to the front, so a 429 is attributed too.
+  [Doorkeeper::TokensController, Doorkeeper::AuthorizationsController].each do |controller|
+    controller.prepend(OAuth::RequestAttribution)
+  end
 end
 
 # Both blocks run per token, so the autoloaded OAuth::TokenPayload and
 # OAuth::SigningKey own the claims and the key material.
 Doorkeeper::JWT.configure do
-  token_payload { |opts| OAuth::TokenPayload.build(opts) }
+  token_payload do |opts|
+    OAuth::TokenPayload.build(opts).tap { |claims| Current.subject = claims[:sub] } # for the request log
+  end
   token_headers { |_opts| OAuth::TokenPayload.headers }
   secret_key { |_opts| OAuth::SigningKey.for(realm: :default).private_key.to_pem }
   signing_method :rs256

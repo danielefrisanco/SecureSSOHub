@@ -33,15 +33,18 @@ Rails.application.configure do
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
-  # Log to STDOUT with the current request id as a default log tag.
-  config.log_tags = [:request_id]
-  config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)
+  # Log to STDOUT: JSON (config/application.rb), or with LOG_FORMAT=text Rails'
+  # own lines, tagged with the request id.
+  if config.x.log_format == "text"
+    config.log_tags = [:request_id]
+    config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)
+  end
 
   # Change to "debug" to log everything (including potentially personally-identifiable information!).
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
 
-  # Prevent health checks from clogging up the logs.
-  config.silence_healthcheck_path = "/up"
+  # Prevent health checks from clogging up the logs; a failing one is still logged.
+  config.silence_healthcheck_path = %r{\A/(up|ready)\z}
 
   # Don't log any deprecations.
   config.active_support.report_deprecations = false

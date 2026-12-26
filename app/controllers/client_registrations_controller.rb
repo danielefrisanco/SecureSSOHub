@@ -18,6 +18,7 @@ class ClientRegistrationsController < ApplicationController
     return head(:not_found) unless OAuth::RegistrationPolicy.enabled?
 
     result = OAuth::DynamicRegistration.call(request.raw_post, ip: request.remote_ip)
+    Current.client_uid = result.body[:client_id] # for the request log
     # The response may carry the one-time client_secret.
     response.headers["Cache-Control"] = "no-store"
     render json: result.body, status: result.status

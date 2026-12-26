@@ -11,6 +11,8 @@ module OAuth
   # Everything else — no client_id, an unknown or unapproved one — is counted
   # per address, so invented client_ids buy no extra requests.
   module TokenEndpointLimits
+    include PresentedClient
+
     LIMITS = { create: :oauth_token, revoke: :oauth_revoke, introspect: :oauth_introspect }.freeze
 
     def self.prepended(base)
@@ -26,15 +28,6 @@ module OAuth
     def rate_limit_key
       client_id = presented_client_id
       Clients.usable?(client_id) ? "#{client_id}:#{request.remote_ip}" : request.remote_ip
-    end
-
-    # Where Doorkeeper looks for it: HTTP Basic first, then the parameter.
-    def presented_client_id
-      if request.authorization.to_s.start_with?("Basic ")
-        ActionController::HttpAuthentication::Basic.user_name_and_password(request).first.to_s
-      else
-        params[:client_id].to_s
-      end
     end
   end
 end
