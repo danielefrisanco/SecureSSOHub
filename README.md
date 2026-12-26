@@ -224,7 +224,7 @@ host name whose DNS points at it, and an SMTP server.
    ```
 
 2. Start everything. `bin/production` is `docker compose` with the production files, so every compose command
-   works with it.
+   works with it. Settings come from that file alone: variables of the same name in your shell are ignored.
 
    ```bash
    bin/production up -d --build

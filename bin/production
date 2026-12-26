@@ -13,5 +13,12 @@ if [ ! -f "$env_file" ]; then
   exit 1
 fi
 
+# Compose prefers a variable of the calling shell to the one in the file: a
+# POSTGRES_HOST set for something else would win without a word. The example
+# file names every setting (spec/deploy/compose_spec.rb).
+settings=$(sed -n 's/^#\{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p' deploy/production.env.example)
+# shellcheck disable=SC2086 # one word per setting
+unset $settings
+
 exec docker compose --project-name "${COMPOSE_PROJECT_NAME:-secure-sso-hub}" \
   --env-file "$env_file" -f docker-compose.prod.yml "$@"

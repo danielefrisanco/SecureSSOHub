@@ -1,4 +1,5 @@
 require "rails_helper"
+require "open3"
 
 # The deployment files (TASK-033), read as text: what must stay true when
 # someone edits them. The running stack is checked by deploy/smoke-test.sh.
@@ -64,6 +65,18 @@ RSpec.describe "Deployment files" do
   it "keeps database backups out of the image and the repository" do
     expect(Rails.root.join(".dockerignore").readlines(chomp: true)).to include("**/*.dump")
     expect(Rails.root.join(".gitignore").readlines(chomp: true)).to include("*.dump")
+  end
+
+  it "takes settings from the env file only, not from the calling shell" do
+    Dir.mktmpdir do |dir|
+      File.write("#{dir}/docker", %(#!/bin/sh\necho "${POSTGRES_HOST-unset} ${SMTP_PASSWORD-unset} $1"\n), perm: 0o755)
+      File.write("#{dir}/settings", "")
+      shell = { "PATH" => "#{dir}:#{ENV.fetch('PATH')}", "HUB_ENV_FILE" => "#{dir}/settings",
+                "POSTGRES_HOST" => "localhost", "SMTP_PASSWORD" => "other" }
+
+      output, = Open3.capture2e(shell, "bin/production", "up", chdir: Rails.root.to_s)
+      expect(output).to eq("unset unset compose\n")
+    end
   end
 
   it "offers every setting in the env template" do

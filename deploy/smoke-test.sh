@@ -42,6 +42,9 @@ SMTP_PASSWORD=$smtp_password
 MAILER_FROM=no-reply@hub.invalid
 EOF
 
+# Must lose against the settings file, like any variable of the calling shell.
+export POSTGRES_HOST=from-the-shell.invalid
+
 compose() { bin/production "$@"; }
 
 cleanup() {
@@ -73,7 +76,7 @@ eventually() { for _ in $(seq 40); do "$@" && return; sleep 0.5; done; cat "$wor
 sql() { compose exec -T db psql -U postgres -d secure_sso_hub_production -tAc "$1"; }
 
 [ -n "${SKIP_BUILD:-}" ] || compose build web
-compose up -d
+compose up -d || { echo "The stack did not start"; compose logs --no-color --tail 40; exit 1; }
 
 # --- TLS, health, addresses ---------------------------------------------------
 check "/ready answers over TLS, everything ok" eventually answers /ready 200 '"status":"ready"'
