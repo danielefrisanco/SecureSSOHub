@@ -199,8 +199,8 @@ client out. Devise's sign-in, password-reset and unlock forms include `AccountRa
 submitted email — sign-in per minute, the two mail-sending forms per hour — re-rendering the form with 429
 and a neutral flash; lockable still locks after failed attempts. The limits run before every other
 callback, so refused requests count too. A cache that cannot be reached counts nothing (Rails' `rate_limit`
-lets a nil increment through): Redis down does not stop sign-in or token issuance, and readiness reports it
-(TASK-033). Behind a proxy the address is the client's only once `trusted_proxies` is set (TASK-033).
+lets a nil increment through): Redis down does not stop sign-in or token issuance, and `/ready` reports it
+as degraded. Behind a proxy the address is the client's as long as `TRUSTED_PROXIES` covers the proxy.
 
 **Audit log (TASK-029):** one `audit_events` row per security event, written only by `Audit.record`
 (`app/services/audit.rb`): `event`, `actor_id` (the user who acted; none for a client or the system),
@@ -211,7 +211,7 @@ the `RequestContext` middleware (after `ActionDispatch::RemoteIp`); the actor de
 user (a Warden hook puts it on `Current`), and callers that know better name it (`by:`). **Append-only:**
 `AuditEvent` is read-only once saved and refuses `destroy`/`delete`; relation-level writes bypass the model,
 so the database grant — the app's role gets INSERT and SELECT only on `audit_events` — is the guarantee
-(TASK-033). **Fails closed:** a failed write raises; every hook that changes the database records inside
+(`AppDatabaseRole`, below). **Fails closed:** a failed write raises; every hook that changes the database records inside
 the same transaction, so the change and its event commit together or not at all, and the request fails
 rather than go unrecorded. Token issuance is the exception in form only: Doorkeeper has saved the token
 before `OAuth::TokenRules#after_successful_response` runs, so a failed write turns into a 500 and the client
@@ -268,6 +268,34 @@ and Devise share `MAILER_FROM`. The resend-confirmation form gets `AccountRateLi
 Devise's `paranoid` mode is still off: the reset, unlock and confirmation forms say whether an address
 has an account (follow-up for the Phase 2 gate).
 
+**Production deployment (TASK-033):** `docker-compose.prod.yml`, run through `bin/production`; the runbook is in
+the README. Two networks: `edge` (Caddy, web, migrate; a fixed range, so it can be trusted) and `data` (web,
+migrate, db, redis; `internal`, no route out). Only Caddy publishes ports. The hub runs without any Linux
+capability and Caddy with the one for ports below 1024; no container may gain privileges. Each piece can be replaced on its own: the proxy (`deploy/compose.own-proxy.yml`), the
+database and cache (`POSTGRES_HOST`, `REDIS_URL`; the bundled containers then idle, because Compose 2.3 cannot
+skip a dependency), the image (`HUB_IMAGE`).
+
+- **Database roles.** `migrate` connects as the owner of the tables and runs `hub:db:prepare`: `db:prepare`, then
+  `AppDatabaseRole#apply` (`lib/app_database_role.rb`), which creates the hub's role and sets its rights from
+  scratch in one transaction — data tables: SELECT, INSERT, UPDATE, DELETE; `audit_events`: SELECT, INSERT;
+  Rails' bookkeeping: SELECT. There are no default privileges: a new table is out of reach until a deploy has granted it.
+  The password reaches PostgreSQL as a SCRAM verifier computed in the hub. `hub:db:check` fails if the current
+  role is a superuser, may update, delete or truncate the log, or could act as its owner. A new append-only table
+  goes into `AppDatabaseRole::APPEND_ONLY`.
+- **Client address.** Caddy sets `X-Forwarded-For` to the address it sees and drops the visitor's `Forwarded` and
+  `Client-Ip`: Rails 8.1.4.1 answers 500 when they name someone else. `TRUSTED_PROXIES` replaces Rails' default of
+  every private range, under which an intranet visitor behind an appending proxy could choose their address. Rails
+  believes the header from *any* connection, so the guarantee is that nothing but the proxy can connect.
+  `X-Request-Id` is Caddy's too, so nobody outside chooses the id in the audit log.
+- **Readiness.** `GET /ready` (`Readiness`) runs one probe per dependency; a new dependency is one more entry in
+  `Readiness::PROBES`. The cache is optional by default, for the same reason the rate limits fail open.
+- **Logs.** `LOG_FORMAT=json`: `JsonLogFormatter` turns every logger entry into one line with the request id;
+  `RequestLog` replaces `Rails::Rack::Logger` and Rails' log subscribers with one entry per request; `LogRedactor`
+  masks by `filter_parameters`, and JWTs and Authorization values by shape. `client_id` comes from the verified
+  token or, on Doorkeeper's endpoints, from `OAuth::RequestAttribution` (approved clients only, not
+  authenticated), `sub` from the token, the session or the token just issued. Caddy writes no access log, and its error
+  entries lose the query string.
+
 **Role of each self-developed gem in the target architecture**
 
 | Gem | Where | Role |
@@ -302,6 +330,10 @@ has an account (follow-up for the Phase 2 gate).
 | 2026-10-04 | **Audit log** (TASK-029): one `audit_events` table written only by `Audit.record`; **fails closed** (the event shares the change's transaction); **append-only** in the model now, enforced by an INSERT/SELECT-only grant for the app's role in production (TASK-033) rather than a trigger; tokens by `jti` only; no pruning by the app, at least 12 months expected. | An audit trail with silent gaps is worse than a failed request; a trigger would need `structure.sql` (schema.rb cannot hold it) and the local pg_dump is older than the server, while a grant is the standard control and comes with the production role anyway. | If audit writes ever fail in practice (e.g. a separate audit database); when the admin viewer (T34) needs retention settings. |
 | 2026-10-04 | **Rate limits** (TASK-028): Rails `rate_limit` in the shared cache; token, revoke and introspect keyed by **approved client + address** (else address), not `client_id` alone; account forms per address and per hashed email; registration's DB cap replaced; **fail open** when the cache is unreachable. | A public `client_id` is no secret: a per-client counter would let anyone lock a client's users out. Failing closed would turn a Redis outage into a sign-in outage; lockable and refresh rotation still hold without the counters. | If a distributed attack from many addresses needs a per-client ceiling as well; when readiness (TASK-033) can alert on the cache. |
 | 2026-10-06 | **Devise hardening** (TASK-030): accounts that existed before `:confirmable` are **marked confirmed** by the migration; the breached-password check **fails open by default** with `PASSWORD_BREACH_CHECK` = `warn` (default) / `block` / `off`; SMTP **requires STARTTLS whenever a username is set** (port 465: implicit TLS); undeliverable mail fails the request. | No real users exist yet, and any existing account was created by an administrator — shutting them out until they answer a mail buys nothing. An HIBP outage must not stop password changes unless the operator prefers that (user decision); air-gapped hosts need `off`. Opportunistic STARTTLS lets anyone in the path strip it and read the SMTP password; a silently dropped reset mail looks like a hub bug. | Per-role or per-user breach-check mode (e.g. administrators always `block`) — raised for the Phase 2 gate (TASK-037) and T62; a self-hosted Pwned Passwords mirror for air-gapped hosts; Devise `paranoid` mode against account enumeration. |
+| 2026-12-26 | **`/ready` stays 200 ("degraded") without Redis** by default; `READINESS_CACHE=required` makes it 503 (TASK-033). | Sign-in and tokens work without the cache by design (TASK-028); a 503 would let a load balancer turn a Redis outage into a hub outage. | If something the hub cannot work without moves into the cache. |
+| 2026-12-26 | **Two database roles**: the tables' owner for migrations, the hub's own for everything else, its rights set again on every deploy by the hub's code rather than an init script (TASK-033). | An init script runs only on an empty volume, so it can neither rotate a password nor cover a new table, and does not exist on a managed database. | If migrations must run without a second set of credentials. |
+| 2026-12-26 | **JSON logs without a gem**: a formatter, a middleware and a redactor of about 150 lines (TASK-033). | Rails 8.1's structured events cover controller actions only, so a request refused by a middleware (the `/api` guard) has none, and other log lines stay prose; lograge and semantic_logger would be a dependency for the part that is easy. The rule "no query strings, ever" is easier to keep in code we own. | If traces or metrics are added (OpenTelemetry). |
+| 2026-12-26 | **Redis 7 stays the production image**; no password, no persistence, reachable from the hub's network only (TASK-033). | Same image as in development. It holds only rate-limit counters, which may be lost. Any Redis-protocol server works through `REDIS_URL`. | If the cache holds anything worth keeping or protecting; if Redis' license (RSAL/SSPL since 7.4) is a problem, Valkey is a drop-in. |
 
 ## 6. Future directions (not scheduled)
 

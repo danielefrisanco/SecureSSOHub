@@ -6,8 +6,25 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- **Production deployment on one Docker host:** `docker-compose.prod.yml` with Caddy (automatic
+  TLS certificates), started with `bin/production` and configured in one file. The README has
+  the runbook: first deploy, updates, backup and restore, using your own proxy or database.
+- **The audit log can no longer be changed by the hub itself:** in production it connects with a
+  database role that may only add to the log and read it. `bin/rails hub:db:check` verifies it.
+- `GET /ready` tells whether the hub can serve traffic: database, cache and signing key.
+- Production logs are JSON, one line per request with the request id, client and user, and never
+  a token, code, password or email address. `LOG_FORMAT=text` brings the old format back.
+- `TRUSTED_PROXIES`: the proxies whose word the hub takes for a visitor's address.
+
 ### Changed
 
+- **Development now needs a `.env` file:** `cp .env.example .env`. The database password is no
+  longer in `docker-compose.yml` and `config/database.yml`, and PostgreSQL listens on
+  `127.0.0.1` only.
+- The image starts Puma directly instead of through `rails server`. `MIGRATE_ON_START=false` stops
+  it from migrating the database first.
 - `header_guard` 0.4.0 now sends the Content Security Policy too, so all security
   headers come from one place. The policy on the hub's pages is unchanged; JSON
   answers no longer carry one.
@@ -23,6 +40,7 @@ All notable changes to this project are documented in this file. The format foll
   client id accepts an id_token as an access token. The hub's own API refused those
   already, and now checks the type as well.
 - API requests refused with 401 now carry the security headers.
+- The PKCE `code_verifier` is no longer written to the log.
 
 ### Fixed
 
