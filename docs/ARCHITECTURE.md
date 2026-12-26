@@ -291,7 +291,9 @@ skip a dependency), the image (`HUB_IMAGE`).
   `Readiness::PROBES`. The cache is optional by default, for the same reason the rate limits fail open.
 - **Logs.** `LOG_FORMAT=json`: `JsonLogFormatter` turns every logger entry into one line with the request id;
   `RequestLog` replaces `Rails::Rack::Logger` and Rails' log subscribers with one entry per request; `LogRedactor`
-  masks by `filter_parameters`, and JWTs and Authorization values by shape. `client_id` comes from the verified
+  masks by `filter_parameters`, and JWTs, Authorization values and email addresses by shape. Exceptions that end in a
+  4xx are not logged (`log_rescued_responses`), only named in the request's entry: Rails and Rack quote the malformed
+  input in the message, without a name to mask it by. `client_id` comes from the verified
   token or, on Doorkeeper's endpoints, from `OAuth::RequestAttribution` (approved clients only, not
   authenticated), `sub` from the token, the session or the token just issued. Caddy writes no access log, and its error
   entries lose the query string.

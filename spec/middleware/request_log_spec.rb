@@ -27,7 +27,7 @@ RSpec.describe RequestLog do
     expect(level).to eq(Logger::INFO)
     expect(line).to include(event: "request", method: "POST", path: "/oauth/token", status: 200, ip: "198.51.100.7")
     expect(line[:duration_ms]).to be >= 0
-    expect(line.keys).not_to include(:client_id, :sub)
+    expect(line.keys).not_to include(:client_id, :sub, :error)
   end
 
   it "logs a 5xx, and an exception that gets this far, as an error" do
@@ -36,6 +36,15 @@ RSpec.describe RequestLog do
 
     expect(entries.map(&:first)).to eq([Logger::ERROR, Logger::ERROR])
     expect(entries.map { |_level, line| line[:status] }).to eq([503, 500])
+  end
+
+  it "names the class of the exception that ended the request, not its message" do
+    request(app: lambda { |env|
+      env["action_dispatch.exception"] = ActionController::BadRequest.new("invalid %-encoding (secret%zz)")
+      [400, {}, []]
+    })
+    expect(entries.sole.last).to include(status: 400, error: "ActionController::BadRequest")
+    expect(entries.to_s).not_to include("secret")
   end
 
   it "keeps the path that was asked for when Warden's failure app rewrites it" do

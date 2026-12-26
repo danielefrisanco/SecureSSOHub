@@ -7,6 +7,10 @@ require "digest"
 
 Rails.logger.level = :debug
 
+# Errors as in production: an error page, not the exception or its details.
+Rails.application.env_config.merge!("action_dispatch.show_exceptions" => :all,
+                                    "action_dispatch.show_detailed_exceptions" => false)
+
 browser = ActionDispatch::Integration::Session.new(Rails.application)
 query = ->(url) { Rack::Utils.parse_query(URI(url).query) }
 facts = {}
@@ -51,10 +55,26 @@ ActiveRecord::Base.transaction do
   browser.post "/oauth/revoke", params: { token: tokens["refresh_token"], client_id: "made-up-client" }
   browser.get "/nowhere"
 
+  # Requests nobody can parse: the errors about them quote what was sent.
+  malformed = "malformed-password-1"
+  {
+    "application/json" => [%({"user":{"password":"#{malformed}"), %({"password": #{malformed}})],
+    "application/x-www-form-urlencoded" => %w[%zz %E9].map { |bytes| "user[password]=#{malformed}#{bytes}" }
+  }.each do |type, bodies|
+    bodies.each { |body| browser.post "/users/sign_in", params: body, headers: { "CONTENT_TYPE" => type } }
+  end
+
+  # A bug, with a message that holds what a message should not.
+  OAuth::DynamicRegistration.define_singleton_method(:call) do |*, **|
+    raise %(cannot store {"password":"#{password}"} for #{email})
+  end
+  browser.post "/oauth/register", params: "{}", headers: { "CONTENT_TYPE" => "application/json" }
+
   facts = {
     client_id: client.uid, sso_id: user.sso_id, registered_id: registration["client_id"],
     credentials: {
-      "password" => password, "wrong password" => "wrong-password-1", "email" => email, "code" => code,
+      "password" => password, "wrong password" => "wrong-password-1", "malformed password" => malformed,
+      "email" => email, "code" => code,
       "code verifier" => verifier, "reset token" => reset_token, "client secret" => registration["client_secret"],
       **tokens.slice("access_token", "refresh_token", "id_token")
     }

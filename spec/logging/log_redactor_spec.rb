@@ -19,6 +19,36 @@ RSpec.describe LogRedactor do
     }.each { |text, masked| expect(redactor.call(text)).to eq(masked) }
   end
 
+  it "masks quoted values by the same names, in JSON, Ruby and SQL" do
+    {
+      '{"user":{"password":"p\"w, x","otp": 4711,"id":7}}' =>
+        '{"user":{"password":[FILTERED],"otp": [FILTERED],"id":7}}',
+      %q({:password=>"pw", "secret" => "s", name: "Ada", token: 't'}) =>
+        '{:password=>[FILTERED], "secret" => [FILTERED], name: "Ada", token: [FILTERED]}',
+      %q("users"."encrypted_password" = 'x y' LIMIT 1) => '"users"."encrypted_password" = [FILTERED] LIMIT 1',
+      'params: "{\"password\":\"pw\"}"' => 'params: "{\"password\":[FILTERED]',
+      %q(note: "password='pw' was refused") => 'note: "password=[FILTERED] was refused"',
+      '{"password":"cut off' => '{"password":[FILTERED]'
+    }.each { |text, masked| expect(redactor.call(text)).to eq(masked) }
+  end
+
+  it "masks email addresses, but not the id of a mail that was sent" do
+    expect(redactor.call("550 5.1.1 <ada.l+x@mail.example.com>: Recipient address rejected"))
+      .to eq("550 5.1.1 <[FILTERED]>: Recipient address rejected")
+    sent = { event: "mail_delivered", message_id: "6a1b.2c@hub.example.mail" }
+    expect(redactor.call(sent)).to eq(sent)
+  end
+
+  it "masks a request body that Rails could not parse" do
+    expect(redactor.call("Error occurred while parsing request parameters.\nContents:\n\n{\"a\": pw}\nmore"))
+      .to eq("Error occurred while parsing request parameters.\nContents:\n[FILTERED]")
+  end
+
+  it "takes time in proportion to the text, whatever a client sends" do
+    patterns = described_class.constants.map { |name| described_class.const_get(name) }.grep(Regexp)
+    expect(patterns).to all(satisfy { |pattern| Regexp.linear_time?(pattern) })
+  end
+
   it "masks JWTs and Authorization values without needing a name" do
     jwt = OAuth::SigningKey.for(realm: :default).then { |key| JWT.encode({ sub: "x" }, key.private_key, "RS256") }
 
@@ -32,6 +62,8 @@ RSpec.describe LogRedactor do
     expect(redactor.call(entry)).to eq(entry)
     expect(redactor.call("Readiness: database failed: a = b, retries=3"))
       .to eq("Readiness: database failed: a = b, retries=3")
+    trace = "NoMethodError (undefined method 'email' for nil):\n  \napp/models/access_token.rb:12:in 'OAuth::Token#x'"
+    expect(redactor.call(trace)).to eq(trace)
   end
 
   it "asks for the filters again until the app has booted" do

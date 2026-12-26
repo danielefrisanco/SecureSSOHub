@@ -15,7 +15,7 @@ RSpec.describe "The JSON log" do
 
   it "has one entry per request and none of Rails' own lines about it" do
     expect(log.requests("POST", "/oauth/token").pluck("status")).to eq([200, 400])
-    expect(log.text).not_to match(/Started (GET|POST)|Processing by|Completed \d|Parameters:|Redirected to/)
+    expect(log.text).not_to match(/Started (GET|POST)|Processing by|Completed \d|Parameters: |Redirected to/)
   end
 
   it "names the client and the user where they are known" do
@@ -25,9 +25,9 @@ RSpec.describe "The JSON log" do
     expect(log.requests("POST", "/oauth/authorize").sole).to include("client_id" => app, "sub" => ada)
     expect(log.requests("GET", "/api/v1/userinfo").sole)
       .to include("client_id" => app, "sub" => ada, "status" => 200)
-    expect(log.requests("POST", "/oauth/register").sole["client_id"]).to eq(facts["registered_id"])
+    expect(log.requests("POST", "/oauth/register").first["client_id"]).to eq(facts["registered_id"])
 
-    refused, accepted = log.requests("POST", "/users/sign_in")
+    refused, accepted = log.requests("POST", "/users/sign_in").first(2)
     expect(refused).not_to have_key("sub")
     expect(accepted).to include("sub" => ada)
   end
@@ -38,9 +38,20 @@ RSpec.describe "The JSON log" do
     expect(log.lines.grep_v(/"level":"debug"/).join).not_to include("made-up-client")
   end
 
-  it "logs an exception as one entry, tied to its request" do
-    exception = log.entries.find { |entry| entry["message"]&.include?("No route matches") }
-    expect(exception["request_id"]).to eq(log.requests("GET", "/nowhere").sole["request_id"])
+  it "logs an exception that is the hub's fault as one entry, tied to its request" do
+    exception = log.entries.select { |entry| entry["message"]&.include?("cannot store") }.sole
+    expect(exception["message"]).to include("RuntimeError", "[FILTERED]", "client_registrations_controller.rb")
+
+    expect(log.requests("POST", "/oauth/register").last)
+      .to include("status" => 500, "level" => "error", "error" => "RuntimeError", **exception.slice("request_id"))
+  end
+
+  it "only names an exception that is the client's, because its message quotes the request" do
+    expect(log.requests("GET", "/nowhere").sole).to include("status" => 404, "error" => "ActionController::RoutingError")
+    expect(log.requests("POST", "/users/sign_in").last(4).pluck("status", "error")).to eq(
+      ([[400, "ActionDispatch::Http::Parameters::ParseError"]] * 2) + ([[400, "ActionController::BadRequest"]] * 2)
+    )
+    expect(log.text).not_to match(/No route matches|invalid %-encoding|Invalid encoding for parameter/)
   end
 
   it "says that mail was sent" do

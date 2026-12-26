@@ -2,10 +2,15 @@ require_relative "../../lib/middleware/request_log"
 
 # With LOG_FORMAT=json (config/application.rb, TASK-033) a request is one entry,
 # written by RequestLog, and Rails' own lines about it are switched off: they are
-# prose, several per request, and print the parameters. Exceptions are still
-# logged by Rails, as one entry each.
+# prose, several per request, and print the parameters. An exception that ends in
+# a 5xx is still logged by Rails, as one entry.
 if Rails.application.config.x.log_format == "json"
   Rails.application.config.middleware.swap(Rails::Rack::Logger, RequestLog)
+
+  # Not one that ends in a 4xx: its message quotes the request. A form with a
+  # stray % in the password is "invalid %-encoding (<the password>)", with no
+  # name to mask it by. RequestLog names the exception's class instead.
+  Rails.application.config.action_dispatch.log_rescued_responses = false
 
   Rails.application.config.after_initialize do
     # A rake task does not load them by itself.

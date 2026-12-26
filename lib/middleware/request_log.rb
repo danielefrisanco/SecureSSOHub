@@ -3,7 +3,9 @@
 # method, path, status, duration and client address, plus who it was for when
 # that is known — `client_id` (the token's `azp`, or the approved client an
 # OAuth request names) and `sub` (the token's, or the signed-in user's sso_id).
-# The request id is added to every entry by the formatter (JsonLogFormatter).
+# If an exception ended it, `error` is its class — for a 4xx the only trace of
+# it (config/initializers/request_log.rb). The request id is added to every
+# entry by the formatter (JsonLogFormatter).
 #
 # Never the query string, parameters, headers or body: they carry codes, tokens
 # and passwords. A 5xx is logged as an error, so it survives a higher log level
@@ -28,7 +30,7 @@ class RequestLog
     status = response.first
     response
   ensure
-    write(line.merge(status: status, duration_ms: (now - started).round(1), **attribution(env)))
+    write(line.merge(status: status, duration_ms: (now - started).round(1), **error(env), **attribution(env)))
   end
 
   private
@@ -40,6 +42,11 @@ class RequestLog
   def write(line)
     level = line[:status] >= 500 ? Logger::ERROR : Logger::INFO
     @logger.call.add(level, line)
+  end
+
+  # ActionDispatch::ShowExceptions leaves it there.
+  def error(env)
+    { error: env["action_dispatch.exception"]&.class&.name }.compact
   end
 
   def attribution(env)
