@@ -59,3 +59,6 @@ notes:
   text: 'done — rspec 522/0 (2 pending) with and without CI=true, rubocop, brakeman, bundler-audit; docker
     build and the running production stack checked by deploy/smoke-test.sh (24 checks, IPv6 included over
     a temporary local network: Docker 29). Not tried: a docker build with a dump file in the directory.'
+- at: 2026-12-26 15:56
+  text: 'verified after completion: a docker build with two dump files in the directory (one nested) leaves
+    both out of the image (run by the user, 2026-12-26)'
