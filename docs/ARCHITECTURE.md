@@ -319,6 +319,9 @@ has an account (follow-up for the Phase 2 gate).
   keys injected as secrets with rotation via the PREVIOUS key (TASK-015). Keep the Dockerfile and
   compose files the single source of runtime truth so a chart can be derived from them.
 - **Own authorization-server gem** replacing Doorkeeper behind the service layer (§4).
+- **The whole hub as a gem** (T68): a Rails engine that a host app installs and mounts, next to or
+  instead of the standalone app. Only an idea so far. It is independent of the gem above, which
+  would replace Doorkeeper only.
 - **Open dynamic registration** by flipping `OAUTH_REGISTRATION_POLICY` (TASK-025).
 - **Federation** (the hub as a client of upstream identity providers) — that is where
   `omniauth_syncer` would come back into the hub.
