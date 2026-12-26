@@ -28,6 +28,9 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # Can it serve traffic: database, cache and signing key (Readiness). 503 when it cannot.
+  get "ready", to: "readiness#show", format: false
+
   # Root route (for basic health check/landing page)
   root "home#index"
 end

@@ -1,8 +1,8 @@
 # Request rate limits (TASK-028): Rails' `rate_limit`, counted in the shared
 # cache (Redis, TASK-027). Read and validated at boot — a typo must not
 # silently lift a limit. Each value is a positive integer: requests per key and
-# window. Behind a reverse proxy the address is the client's only once Rails
-# trusts the proxy (config.action_dispatch.trusted_proxies, TASK-033).
+# window. Behind a reverse proxy the address is the client's only if Rails
+# trusts the proxy (TRUSTED_PROXIES, config/initializers/trusted_proxies.rb).
 #
 #   OAUTH_TOKEN_RATE_LIMIT        POST /oauth/token, per client and address, per minute (300)
 #   OAUTH_REVOKE_RATE_LIMIT       POST /oauth/revoke, per client and address, per minute (60)
