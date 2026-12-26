@@ -1,0 +1,13 @@
+# For a host that already has a reverse proxy (nginx, Traefik, a load balancer):
+# publishes the hub's plain HTTP port for it, on loopback unless HUB_HTTP_BIND
+# says otherwise. Start `web` alone, so Caddy stays off:
+#
+#   bin/production -f deploy/compose.own-proxy.yml up -d web
+#
+# The proxy must terminate TLS, set X-Forwarded-For itself, and drop the
+# Forwarded and Client-Ip headers a visitor sends (see deploy/Caddyfile). Keep
+# the port closed to everyone else: whoever reaches it can claim any address.
+services:
+  web:
+    ports:
+      - "${HUB_HTTP_BIND:-127.0.0.1:3000}:3000"

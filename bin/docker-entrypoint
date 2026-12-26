@@ -1,8 +1,14 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${1}" == "./bin/rails" ] && [ "${2}" == "server" ]; then
-  ./bin/rails db:prepare
-fi
+# When the container runs the server, create or migrate the database first.
+# MIGRATE_ON_START=false leaves that to someone else: in docker-compose.prod.yml
+# the `migrate` service does it, because the hub's own role may not.
+case "$*" in
+  "bundle exec puma"* | "./bin/rails server"*)
+    if [ "${MIGRATE_ON_START:-true}" != "false" ]; then
+      ./bin/rails db:prepare
+    fi
+    ;;
+esac
 
 exec "${@}"

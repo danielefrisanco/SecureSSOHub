@@ -17,10 +17,9 @@ services:
       - db
       - redis
     environment:
-      # Use same variables here as defined in the db service
       RAILS_ENV: development
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: development_password
+      POSTGRES_HOST: db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
       REDIS_URL: redis://redis:6379/0
       # HUB_ISSUER and the OIDC signing keys come from .env (see README).
 
@@ -32,13 +31,14 @@ services:
       # opened by 17, so the old `postgres_data` volume is left untouched.
       - postgres17_data:/var/lib/postgresql/data
     environment:
-      # These must match the settings in your config/database.yml
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: development_password
+      # Only used when the volume is created; afterwards, change it in Postgres too.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+    # Loopback only: the default password is public (.env.example).
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
 
-  # 3. Redis — the shared Rails.cache (development only; production is TASK-033).
+  # 3. Redis — the shared Rails.cache (development only; production is docker-compose.prod.yml).
   # No password, so the port is published on loopback only.
   redis:
     image: redis:7-alpine

@@ -58,11 +58,10 @@ jobs:
       - run: bin/bundler-audit check --update
 
   docker:
-    name: Docker build
+    name: Docker build & production stack
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: false
+      # Builds the image, starts docker-compose.prod.yml with throwaway settings and checks it.
+      - run: deploy/smoke-test.sh

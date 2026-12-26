@@ -66,6 +66,8 @@ USER rails:rails
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
-# Start the server by default, this can be overwritten at runtime
+# Start the server by default, this can be overwritten at runtime. Puma directly:
+# `rails server` prints a banner that is not JSON, and refuses to start after a
+# crash because of the pid file it left behind.
 EXPOSE 3000
-CMD ["./bin/rails", "server"]
+CMD ["bundle", "exec", "puma", "-C", "config/puma.rb"]

@@ -1,0 +1,172 @@
+# The hub in production on one Docker host (TASK-033; README "Production deployment").
+#
+#   internet ─▶ caddy (TLS) ─▶ web (the hub) ─▶ db, redis
+#                              migrate: runs once per deploy, before web
+#
+# Every setting comes from deploy/production.env, which `bin/production` passes
+# in: start from deploy/production.env.example. Nothing here is a secret, and
+# each container gets only the settings it needs: web never sees the password
+# of the database owner. To change something this file does not offer, add an
+# override file: `bin/production -f my-override.yml up -d`.
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options:
+      max-size: ${LOG_MAX_SIZE:-10m}
+      max-file: ${LOG_MAX_FILES:-5}
+
+x-hub: &hub
+  <<: *service
+  image: ${HUB_IMAGE:-secure-sso-hub:latest}
+  build: .
+  cap_drop: [ALL]
+
+# What the hub needs to boot, then its optional settings. A setting without a
+# value here is passed on only if the env file has it; otherwise the hub uses
+# the default documented in the README.
+x-hub-environment: &hub-environment
+  HUB_ISSUER: https://${HUB_HOST:?set HUB_HOST in the env file}
+  SECRET_KEY_BASE: ${SECRET_KEY_BASE:?set SECRET_KEY_BASE in the env file}
+  OIDC_SIGNING_KEY: ${OIDC_SIGNING_KEY:?set OIDC_SIGNING_KEY in the env file}
+  OIDC_SIGNING_KEY_PREVIOUS:
+  SMTP_ADDRESS: ${SMTP_ADDRESS:?set SMTP_ADDRESS in the env file}
+  MAILER_FROM: ${MAILER_FROM:?set MAILER_FROM in the env file}
+  SMTP_PORT:
+  SMTP_USERNAME:
+  SMTP_PASSWORD:
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  POSTGRES_HOST: ${POSTGRES_HOST:-db}
+  POSTGRES_PORT:
+  PGSSLMODE:
+  SECURE_SSO_HUB_DATABASE: ${SECURE_SSO_HUB_DATABASE:-secure_sso_hub_production}
+  # The proxies in front of web: whatever connects through the edge network.
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-${HUB_EDGE_SUBNET:-10.213.47.0/24}}
+  # The migrate service does it, as the owner of the tables.
+  MIGRATE_ON_START: "false"
+  LOG_FORMAT:
+  RAILS_LOG_LEVEL:
+  RAILS_MAX_THREADS:
+  WEB_CONCURRENCY:
+  READINESS_CACHE:
+  OAUTH_REFRESH_TOKEN_TTL:
+  OAUTH_REGISTRATION_POLICY:
+  OAUTH_REGISTRATION_IP_LIMIT:
+  OAUTH_TOKEN_RATE_LIMIT:
+  OAUTH_REVOKE_RATE_LIMIT:
+  OAUTH_INTROSPECT_RATE_LIMIT:
+  SIGN_IN_RATE_LIMIT:
+  SIGN_IN_EMAIL_RATE_LIMIT:
+  ACCOUNT_MAIL_RATE_LIMIT:
+  ACCOUNT_MAIL_EMAIL_RATE_LIMIT:
+  PASSWORD_BREACH_CHECK:
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    ports:
+      - "${HUB_HTTP_PORT:-80}:80"
+      - "${HUB_HTTPS_PORT:-443}:443"
+      - "${HUB_HTTPS_PORT:-443}:443/udp" # HTTP/3
+    environment:
+      HUB_HOST: ${HUB_HOST:?set HUB_HOST in the env file}
+      HUB_TLS: ${HUB_TLS:?set HUB_TLS in the env file}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificates and their keys
+      - caddy_config:/config
+    networks: [edge]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  web:
+    <<: *hub
+    environment:
+      <<: *hub-environment
+      # A role that reads and writes the hub's data but only adds to the audit log.
+      SECURE_SSO_HUB_DATABASE_USER: ${SECURE_SSO_HUB_DATABASE_USER:-secure_sso_hub}
+      SECURE_SSO_HUB_DATABASE_PASSWORD: ${SECURE_SSO_HUB_DATABASE_PASSWORD:?set SECURE_SSO_HUB_DATABASE_PASSWORD in the env file}
+    networks: [edge, data]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "4", "http://127.0.0.1:3000/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  # Creates or migrates the database as its owner and gives the role of `web`
+  # its rights, then exits. `web` does not start if it fails.
+  migrate:
+    <<: *hub
+    restart: "no"
+    command: ["./bin/rails", "hub:db:prepare"]
+    environment:
+      <<: *hub-environment
+      SECURE_SSO_HUB_DATABASE_USER: ${POSTGRES_USER:-postgres}
+      SECURE_SSO_HUB_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the env file}
+      APP_DATABASE_ROLE: ${SECURE_SSO_HUB_DATABASE_USER:-secure_sso_hub}
+      APP_DATABASE_PASSWORD: ${SECURE_SSO_HUB_DATABASE_PASSWORD:?set SECURE_SSO_HUB_DATABASE_PASSWORD in the env file}
+    networks: [edge, data] # edge for a database elsewhere: data has no way out
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    <<: *service
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the env file}
+      POSTGRES_DB: ${SECURE_SSO_HUB_DATABASE:-secure_sso_hub_production}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      # Over TCP: while it initialises a new volume, Postgres answers on its socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Rate-limit counters: worth sharing, not worth keeping, so nothing is written
+  # to disk. When memory is full, the counters closest to their end go first.
+  redis:
+    <<: *service
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-ttl"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  # Caddy and the hub. The range is fixed so the hub knows whom to trust
+  # (TRUSTED_PROXIES); change HUB_EDGE_SUBNET if the host already uses it.
+  # Without IPv6 here, Docker passes IPv6 visitors on under one address of its
+  # own, and they all share one rate limit: set HUB_IPV6 if DNS has an AAAA record.
+  edge:
+    enable_ipv6: ${HUB_IPV6:-false}
+    ipam:
+      config:
+        - subnet: ${HUB_EDGE_SUBNET:-10.213.47.0/24}
+  # The database and the cache: no way in from outside and no way out.
+  data:
+    internal: true
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

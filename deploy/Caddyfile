@@ -1,0 +1,36 @@
+# TLS and reverse proxy in front of the hub (docker-compose.prod.yml, TASK-033).
+#
+#   HUB_HOST  the public host name, e.g. sso.example.com
+#   HUB_TLS   where the certificate comes from:
+#               you@example.com       Let's Encrypt, automatic (the address is the ACME account)
+#               internal              a certificate of Caddy's own CA, for tests and intranets
+#               /path/cert /path/key  your own files, mounted into the container
+{
+	# Caddy logs a request only when it cannot reach the hub. Those entries hold
+	# the full URL, and a password-reset link has its token in the query string.
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "\?.*" "?[FILTERED]"
+				request>headers>Referer delete
+			}
+		}
+	}
+}
+
+{$HUB_HOST} {
+	tls {$HUB_TLS}
+
+	# No `encode`: compressing pages that hold secrets invites BREACH, and the
+	# hub's pages are small. Security headers, HSTS included, are the hub's own.
+	reverse_proxy web:3000 {
+		# Caddy replaces X-Forwarded-For with the address it sees. These two say
+		# the same thing and Caddy passes them on: Rails refuses a request whose
+		# headers disagree, so a visitor whose network adds one could not get in.
+		header_up -Forwarded
+		header_up -Client-Ip
+		# The id in the hub's logs and audit log: ours, never the visitor's choice.
+		header_up X-Request-Id {http.request.uuid}
+	}
+}

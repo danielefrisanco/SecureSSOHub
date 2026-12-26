@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# docker compose for the production deployment: always the production file, and
+# always its own env file, never the .env of development. Takes any compose
+# command: bin/production up -d · logs -f web · exec web bin/rails console
+#
+#   HUB_ENV_FILE  the env file (default deploy/production.env)
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+env_file="${HUB_ENV_FILE:-deploy/production.env}"
+if [ ! -f "$env_file" ]; then
+  echo "$env_file not found: copy deploy/production.env.example to it and fill it in" >&2
+  exit 1
+fi
+
+exec docker compose --project-name "${COMPOSE_PROJECT_NAME:-secure-sso-hub}" \
+  --env-file "$env_file" -f docker-compose.prod.yml "$@"
