@@ -1,7 +1,7 @@
 id: TASK-033
 title: Production deployment — compose with Caddy, readiness check, JSON logs, trusted proxies
 type: chore
-status: review
+status: done
 priority: high
 created: '2026-10-02'
 updated: '2026-12-26'
@@ -52,3 +52,10 @@ notes:
   text: 'REVIEW: FAIL — README backup writes the database dump into the Docker build context (not in .dockerignore/.gitignore);
     a malformed JSON body can put a password in the log at debug level. Specs 515/0 (also CI=true), lint,
     brakeman, bundler-audit and deploy/smoke-test.sh pass.'
+- at: 2026-12-26 15:51
+  text: 'REVIEW: PASS — all criteria met after the backup and logging fixes; minor redactor gaps noted
+    in TODO T70'
+- at: 2026-12-26 15:53
+  text: 'done — rspec 522/0 (2 pending) with and without CI=true, rubocop, brakeman, bundler-audit; docker
+    build and the running production stack checked by deploy/smoke-test.sh (24 checks, IPv6 included over
+    a temporary local network: Docker 29). Not tried: a docker build with a dump file in the directory.'

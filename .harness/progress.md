@@ -205,3 +205,9 @@ Append-only. Newest entry at the bottom. Written by `/harness:handoff` and `/har
 - All five gems are released: header_guard 0.4.0, rack-jwt-verifier 0.4.0 and omniauth-ssoprovider 0.2.1 are in the hub; omniauth_syncer 0.2.2 and jwt_auth_client 0.2.2 are not used by it.
 - Commits 3394fe8, 3485d47, 8846331. rspec 462/0 (2 pending: T63, T64) with and without CI=true. Review: PASS.
 - User: push develop. Open: T64 (no audit entry for clients created on the Doorkeeper pages), a hub release for the Unreleased changelog entries.
+
+## 2026-12-26 — TASK-033 done: Production deployment — compose with Caddy, readiness check, JSON logs, trusted proxies
+- `docker-compose.prod.yml` with Caddy, run with `bin/production` and configured in one env file; `/ready`; JSON logs; `TRUSTED_PROXIES`; the hub's own database role, append-only on the audit log. README has the runbook, `deploy/smoke-test.sh` checks the running stack (CI runs it).
+- First review: FAIL. The runbook wrote the database dump into the Docker build context, and malformed requests put passwords into the log at the default level. Both fixed: backups go to `~/hub-backups`, and after a 4xx the log names only the exception's class.
+- Commits e80cac2, 716bc82, f79204e, eeba80f, e77f229, 2b63cf7, 5fb4266, 67670dc. rspec 522/0 (2 pending) with and without CI=true, 24 stack checks incl. IPv6. Second review: PASS.
+- User: push develop. Development now needs an env file, see "Changed" in the CHANGELOG. Open: T69 (test gems in the production image), T70 (known gaps in the log redactor).
