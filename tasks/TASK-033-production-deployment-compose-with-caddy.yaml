@@ -1,11 +1,11 @@
 id: TASK-033
 title: Production deployment — compose with Caddy, readiness check, JSON logs, trusted proxies
 type: chore
-status: todo
+status: in_progress
 priority: high
 created: '2026-10-02'
-updated: '2026-12-24'
-branch: null
+updated: '2026-12-26'
+branch: task/033-production-deployment-compose-with-caddy
 depends_on:
 - TASK-027
 context: "TODO T29. TODO T29 (audit §5.2, §4; deployment target: Docker on a single host, decided 2026-09-18).\
@@ -45,3 +45,6 @@ notes:
     and raises IpSpoofAttackError (a 500) when they name different clients. Caddy must therefore drop
     a client-sent Forwarded header (header_up -Forwarded), or visitors whose network adds one cannot use
     the hub; include it in the remote_ip spec/check.'
+- at: 2026-12-26 12:23
+  text: 'started on task/033-production-deployment-compose-with-caddy. User (2026-12-26): configurable,
+    modular, industry-standard quality, tested and documented.'
